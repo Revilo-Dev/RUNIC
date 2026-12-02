@@ -14,12 +14,18 @@ import net.minecraft.world.entity.AreaEffectCloud;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.warden.Warden;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
+import net.neoforged.neoforge.common.damagesource.DamageContainer;
 import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.gear.GearAttributes;
@@ -122,8 +128,8 @@ public final class SynergyEffects {
             shatterFrozen(target, attacker);
         }
 
-        if (has(weapon, SynergyRegistry.CORROSION) && (target.hasEffect(MobEffects.POISON) || target.hasEffect(MobEffects.WEAKNESS))) {
-            double bonus = RunicConfig.corrosionBonusDamageMultiplier() + RunicConfig.corrosionArmorIgnorePercent();
+        if (corrosionApplies(attacker, target, weapon, source)) {
+            double bonus = RunicConfig.corrosionBonusDamageMultiplier();
             out *= (float) (1.0D + Math.max(0.0D, bonus) * synergyMultiplier(weapon)
                     * pairScale(weapon, RuneStatType.POISON_CHANCE, RuneStatType.WEAKENING_CHANCE));
         }
@@ -133,7 +139,7 @@ public final class SynergyEffects {
             double ratio = target.getMaxHealth() <= 0.0F ? 1.0D : target.getHealth() / target.getMaxHealth();
             if (ratio <= 0.10D || attacker.getPersistentData().getLong(FURY_UNTIL) > now) {
                 out *= (float) (1.0D + RunicConfig.executionersFuryDamageBonusPercent()
-                        * pairScale(weapon, RuneStatType.ATTACK_DAMAGE, RuneStatType.ATTACK_SPEED));
+                        * pairScale(weapon, RuneStatType.ATTACK_DAMAGE, RuneStatType.WEAKENING_CHANCE));
             }
         }
 
@@ -266,8 +272,35 @@ public final class SynergyEffects {
         if (data.getLong(SHATTER_COOLDOWN) > now) return;
         data.putLong(SHATTER_COOLDOWN, now + RunicConfig.shatterCooldownTicks());
 
-        float damage = Math.max(target.getMaxHealth() * 0.5F, target.getHealth());
+        float damage = SynergyDamage.shatter(baseDamage, RunicConfig.shatterDamageMultiplier(),
+                synergyMultiplier(weapon) * pairScale(weapon, RuneStatType.FREEZING_CHANCE, RuneStatType.FLAME_CHANCE),
+                isShatterBoss(target));
         dealInternal(attacker, target, damage);
+        for (LivingEntity nearby : nearbyHostiles(attacker, target, RunicConfig.shatterRadius())) {
+            dealInternal(attacker, nearby, SynergyDamage.shatter(baseDamage, RunicConfig.shatterDamageMultiplier(),
+                    synergyMultiplier(weapon) * pairScale(weapon, RuneStatType.FREEZING_CHANCE, RuneStatType.FLAME_CHANCE),
+                    isShatterBoss(nearby)));
+        }
+    }
+
+    private static boolean isShatterBoss(LivingEntity target) {
+        return target instanceof EnderDragon || target instanceof WitherBoss || target instanceof Warden
+                || target.getMaxHealth() >= 100.0F;
+    }
+
+    private static boolean corrosionApplies(LivingEntity attacker, LivingEntity target, ItemStack weapon, DamageSource source) {
+        return !isInternalDamage(attacker) && has(weapon, SynergyRegistry.CORROSION)
+                && (source.getDirectEntity() == attacker || source.getDirectEntity() instanceof Projectile)
+                && (target.hasEffect(MobEffects.POISON) || target.hasEffect(MobEffects.WEAKNESS));
+    }
+
+    public static void applyCorrosionArmorPenetration(LivingIncomingDamageEvent event, LivingEntity attacker, ItemStack weapon) {
+        if (!corrosionApplies(attacker, event.getEntity(), weapon, event.getSource())) return;
+        double penetration = RunicConfig.corrosionArmorIgnorePercent() * synergyMultiplier(weapon)
+                * pairScale(weapon, RuneStatType.POISON_CHANCE, RuneStatType.WEAKENING_CHANCE);
+        // Modify only armor mitigation; shields, resistance, and enchantment protection still apply.
+        event.addReductionModifier(DamageContainer.Reduction.ARMOR,
+                (container, reduction) -> SynergyDamage.remainingArmorReduction(reduction, penetration));
     }
 
     private static void applyIcePrison(Player attacker, LivingEntity target, ItemStack weapon) {

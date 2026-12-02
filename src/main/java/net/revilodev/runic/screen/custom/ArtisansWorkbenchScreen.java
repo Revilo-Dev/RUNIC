@@ -1,507 +1,303 @@
-
 package net.revilodev.runic.screen.custom;
 
-import net.minecraft.ChatFormatting;
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
-import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.revilodev.runic.RunicMod;
-import net.revilodev.runic.client.ArtisansPreviewRenderer;
-import net.revilodev.runic.gear.GearAttribute;
-import net.revilodev.runic.gear.RunicItemData;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
+import net.revilodev.runic.RunicConfig;
+import net.revilodev.runic.gear.*;
 import net.revilodev.runic.item.ModItems;
-import net.revilodev.runic.relic.RelicRegistry;
-import net.revilodev.runic.runes.RuneSlots;
-import net.revilodev.runic.stat.RuneStatType;
-import net.revilodev.runic.stat.RuneStats;
-
+import net.revilodev.runic.runes.*;
+import net.revilodev.runic.stat.*;
+import net.revilodev.runic.synergy.SynergyRegistry;
 import java.util.*;
 
-
 public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<ArtisansWorkbenchMenu> {
-    private static final ResourceLocation TEX =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/container/artisans_workbench.png");
-
-    private static final int PREVIEW_X = 116;
-    private static final int PREVIEW_Y = 16;
-    private static final int PREVIEW_W = 52;
-    private static final int PREVIEW_H = 52;
-
-    private static final int FORGE_X = 52;
-    private static final int FORGE_Y = 51;
-    private static final String PREVIEW_DELTA = "preview_delta";
-    private static final String PREVIEW_INVALID = "preview_invalid";
-
-    private ForgeButton forgeButton;
-
-    public ArtisansWorkbenchScreen(ArtisansWorkbenchMenu menu, Inventory inv, Component ignoredTitle) {
-        super(menu, inv, Component.literal("Apply Upgrades"));
-        this.imageWidth = 176;
-        this.imageHeight = 166;
-        this.titleLabelX = 40;
-        this.titleLabelY = 17;
-        this.inventoryLabelX = 8;
-        this.inventoryLabelY = this.imageHeight - 96 + 2;
+    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath("runic", "textures/gui/container/artisans_workbench.png");
+    private static final float SCALE = 0.65F;
+    private ForgeButton forge;
+    private Button cleanse;
+    private int scroll;
+    private final List<ItemStack> forgingItems = new ArrayList<>();
+    private int observedForgeRevision;
+    private long pendingForgeAt, animationStarted;
+    private boolean completionSound;
+    private void requestForge() {
+        if (minecraft == null || minecraft.gameMode == null) return;
+        forgingItems.clear();
+        for (int i = 0; i < 16; i++) forgingItems.add(menu.getSlot(i).getItem().copy());
+        pendingForgeAt = System.currentTimeMillis();
+        minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ArtisansWorkbenchMenu.BUTTON_FORGE);
     }
-
-    @Override
-    protected void init() {
+    private final Map<Integer, Double> expansion = new HashMap<>();
+    private int contentHeight;
+    private ItemStack expansionItem = ItemStack.EMPTY;
+    private double corruption;
+    private final double[] scores = new double[3];
+    private long lastFrame;
+    private record Row(Component text, int color, Component tooltip, boolean heading, String icon) {
+        Row(Component text, int color, Component tooltip) { this(text, color, tooltip, false, null); }
+    }
+    private Row heading(String label) { return new Row(Component.literal(label).withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD), 0xffcc55, Component.empty(), true, null); }
+    private void icon(GuiGraphics gg, String name, int x, int y, int size) {
+        gg.blit(ResourceLocation.fromNamespaceAndPath("runic", "textures/gui/icons/" + name + ".png"), x, y, 0, 0, size, size, size, size);
+    }
+    public ArtisansWorkbenchScreen(ArtisansWorkbenchMenu menu, Inventory inventory, Component title) {
+        super(menu, inventory, title); imageWidth = 280; imageHeight = 166;
+    }
+    @Override protected void init() {
         super.init();
-        this.forgeButton = this.addRenderableWidget(new ForgeButton(this.leftPos + FORGE_X, this.topPos + FORGE_Y, this::pressForge));
-        syncButtonState();
+        forge = addRenderableWidget(new ForgeButton(leftPos + 78, topPos + 63, this::requestForge));
+        cleanse = addRenderableWidget(Button.builder(Component.literal("Cleanse"), button -> {
+            var targets = ArtisansWorkbenchMenu.purificationTargets(menu.getGearStack());
+            if (targets.isEmpty() || minecraft == null || minecraft.gameMode == null) return;
+            var target = targets.get((targets.indexOf(menu.selectedPurificationTarget()) + 1) % targets.size());
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ArtisansWorkbenchMenu.BUTTON_PURIFICATION_BASE + target.ordinal());
+        }).bounds(leftPos + 64, topPos + 47, 44, 14).build()); sync();
     }
-
-    @Override
-    protected void containerTick() {
-        super.containerTick();
-        syncButtonState();
+    private boolean invalid(ItemStack item) { return item.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getBoolean("preview_invalid"); }
+    private void sync() {
+        long now = System.currentTimeMillis();
+        if (menu.forgeRevision() != observedForgeRevision) {
+            observedForgeRevision = menu.forgeRevision();
+            if (pendingForgeAt != 0) { animationStarted = now; pendingForgeAt = 0; completionSound = false; }
+        }
+        if (pendingForgeAt != 0 && now - pendingForgeAt > 2000) pendingForgeAt = 0;
+        forge.setCanForge(pendingForgeAt == 0 && now - animationStarted > 1000 && !menu.getPreviewStack().isEmpty() && !invalid(menu.getPreviewStack()));
+        boolean purification = false;
+        for (int i = 8; i < 16; i++) purification |= menu.getSlot(i).getItem().is(ModItems.PURIFICATION_INSCRIPTION.get());
+        cleanse.visible = purification && menu.selectedPurificationTarget() != null;
+        cleanse.active = ArtisansWorkbenchMenu.purificationTargets(menu.getGearStack()).size() > 1;
+        if (menu.selectedPurificationTarget() != null) cleanse.setTooltip(net.minecraft.client.gui.components.Tooltip.create(menu.selectedPurificationTarget().displayName()));
     }
-
-    private void syncButtonState() {
-        if (this.forgeButton == null) return;
-        this.forgeButton.setPosition(this.leftPos + FORGE_X, this.topPos + FORGE_Y);
-        ItemStack preview = this.menu.getPreviewStack();
-        this.forgeButton.active = !preview.isEmpty() && !isPreviewInvalid(preview);
-        this.forgeButton.visible = true;
-    }
-
-    private void pressForge() {
-        Minecraft mc = this.minecraft;
-        if (mc == null || mc.gameMode == null) return;
-        mc.gameMode.handleInventoryButtonClick(this.menu.containerId, ArtisansWorkbenchMenu.BUTTON_FORGE);
-    }
-
-    @Override
-    protected void renderBg(GuiGraphics gg, float partialTick, int mouseX, int mouseY) {
-        gg.blit(TEX, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 176, 166);
-
-        ItemStack preview = this.menu.getPreviewStack();
-        ItemStack base = this.menu.getGearStack();
-        ItemStack toPreview = !preview.isEmpty() ? preview : base;
-
-        if (!toPreview.isEmpty()) {
-            ArtisansPreviewRenderer.render(
-                    gg,
-                    toPreview,
-                    this.leftPos + PREVIEW_X,
-                    this.topPos + PREVIEW_Y,
-                    PREVIEW_W,
-                    PREVIEW_H,
-                    partialTick
-            );
-        }
-    }
-
-    @Override
-    public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-        super.render(gg, mouseX, mouseY, partialTick);
-        renderForgePreviewTooltip(gg);
-        this.renderTooltip(gg, mouseX, mouseY);
-    }
-
-    // forge preview tooltip
-    private void renderForgePreviewTooltip(GuiGraphics gg) {
-        ItemStack base = this.menu.getGearStack();
-        ItemStack preview = this.menu.getPreviewStack();
-        if (base.isEmpty() || preview.isEmpty() || this.minecraft == null) return;
-
-        ItemStack enhancement = this.menu.getEnhancementStack();
-        boolean hideOutcome = hidesOutcomePreview(enhancement);
-        boolean hideRolledStatValues = !isInscription(enhancement) && !RuneStats.get(enhancement).isEmpty();
-
-        List<Component> lines = new ArrayList<>(this.getTooltipFromContainerItem((hideOutcome || hideRolledStatValues) ? base : preview));
-        moveVanillaStatsToTop(lines);
-        if (lines.isEmpty()) return;
-
-        List<Component> delta = buildDeltaLines(base, preview, enhancement);
-        if (!delta.isEmpty()) {
-            lines.add(Component.empty());
-            lines.add(Component.translatable("tooltip.runic.preview_changes_header").withStyle(ChatFormatting.GRAY));
-            lines.addAll(delta);
-        }
-
-        List<Component> statRoll = buildStatRollLines(base, enhancement);
-        if (!statRoll.isEmpty()) {
-            lines.add(Component.empty());
-            lines.add(Component.translatable("tooltip.runic.preview_stat_roll_header").withStyle(ChatFormatting.GRAY));
-            lines.addAll(statRoll);
-        }
-
-        // Place panel to the right of the GUI
-        int x = this.leftPos + this.imageWidth + 8;
-        int y = this.topPos + 6;
-
-        int tw = 0;
-        for (Component c : lines) tw = Math.max(tw, this.font.width(c));
-        int th = lines.size() * this.font.lineHeight;
-
-        // move panel left
-        if (x + tw + 12 > this.width) {
-            x = this.leftPos - tw - 20;
-        }
-
-        x -= 13;
-        y += 8;
-
-        // keep panel onscreen
-        x = Math.max(6, Math.min(x, this.width - tw - 12));
-        y = Math.max(6, Math.min(y, this.height - th - 12));
-
-        gg.renderTooltip(this.font, lines, Optional.empty(), x, y);
-    }
-
-
-    private List<Component> buildDeltaLines(ItemStack base, ItemStack preview, ItemStack enhancement) {
-        if (hidesOutcomePreview(enhancement)) return List.of();
-        List<Component> out = new ArrayList<>();
-        boolean hideStatRoll = !isInscription(enhancement) && !RuneStats.get(enhancement).isEmpty();
-        CompoundTag delta = getPreviewDelta(preview);
-
-        if (delta != null && delta.contains("failure_key", Tag.TAG_STRING)) {
-            out.add(Component.translatable(delta.getString("failure_key")).withStyle(ChatFormatting.RED));
-            return out;
-        }
-        if (delta != null && delta.contains("warning_key", Tag.TAG_STRING)) {
-            out.add(Component.translatable(delta.getString("warning_key")).withStyle(ChatFormatting.GOLD));
-        }
-
-        int baseCap = RuneSlots.capacity(base);
-        int prevCap = RuneSlots.capacity(preview);
-        int baseUsed = RuneSlots.used(base);
-        int prevUsed = RuneSlots.used(preview);
-
-        int baseCorruption = RunicItemData.getCorruption(base);
-        int prevCorruption = RunicItemData.getCorruption(preview);
-        if (baseCorruption != prevCorruption) {
-            int deltaCorruption = prevCorruption - baseCorruption;
-            out.add(Component.literal("Corruption: " + signedPercent(deltaCorruption))
-                    .withStyle(deltaCorruption > 0 ? ChatFormatting.DARK_PURPLE : ChatFormatting.GREEN));
-        }
-
-        if (baseCap != prevCap || baseUsed != prevUsed) {
-            out.add(Component.literal(slotIcons(prevUsed, prevCap))
-                    .withStyle(RunicItemData.getSynergies(preview).isEmpty() ? ChatFormatting.AQUA : ChatFormatting.GOLD));
-        }
-        if (delta != null && delta.contains("relic_id", Tag.TAG_STRING)) {
-            ResourceLocation relicId = ResourceLocation.tryParse(delta.getString("relic_id"));
-            out.add(Component.translatable("tooltip.runic.relic", RelicRegistry.displayName(relicId)).withStyle(ChatFormatting.GOLD));
-            if (delta.contains("relic_durability_use", Tag.TAG_DOUBLE)) {
-                out.add(Component.translatable("tooltip.runic.relic_durability_use", formatNumber(delta.getDouble("relic_durability_use"))).withStyle(ChatFormatting.GRAY));
+    @Override protected void containerTick() { super.containerTick(); sync(); }
+    private ItemStack shown() { return !menu.getPreviewStack().isEmpty() && !invalid(menu.getPreviewStack()) ? menu.getPreviewStack() : menu.getGearStack(); }
+    @Override protected void renderBg(GuiGraphics gg, float partial, int mouseX, int mouseY) {
+        gg.blit(TEX, leftPos, topPos, 0, 0, 280, 166, 280, 166);
+        // Repaint the banks at their revised coordinates, including slot bevels.
+        for (int bank : new int[] {25, 115}) {
+            gg.fill(leftPos + bank - 1, topPos + 7, leftPos + bank + 38, topPos + 82, 0xffc6c6c6);
+            for (int n = 0; n < 8; n++) {
+                int sx = leftPos + bank + 1 + n % 2 * 18, sy = topPos + 9 + n / 2 * 18;
+                gg.fill(sx, sy, sx + 18, sy + 18, 0xff373737);
+                gg.fill(sx + 1, sy + 1, sx + 18, sy + 18, 0xffffffff);
+                gg.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xff8b8b8b);
             }
         }
-
-        int basePotential = RunicItemData.getSynergyPotential(base);
-        int prevPotential = RunicItemData.getSynergyPotential(preview);
-        if (basePotential != prevPotential) {
-            out.add(Component.translatable("tooltip.runic.preview_synergy_potential_result",
-                    toRoman(basePotential),
-                    toRoman(prevPotential)).withStyle(ChatFormatting.LIGHT_PURPLE));
+        gg.fill(leftPos + 185, topPos + 120, leftPos + 277, topPos + 129, 0xffc6c6c6);
+        for (int i = 8; i < 16; i++) if (!menu.getSlot(i).hasItem())
+            icon(gg, "inscription-icon", leftPos + 117 + i % 2 * 18, topPos + 10 + (i - 8) / 2 * 18, 16);
+        // The gear slot has no equipment placeholder, and is shifted by one pixel.
+        gg.fill(leftPos + 77, topPos + 25, leftPos + 97, topPos + 45, 0xffc6c6c6);
+        int gearX = leftPos + 78, gearY = topPos + 26;
+        gg.fill(gearX, gearY, gearX + 18, gearY + 18, 0xff373737);
+        gg.fill(gearX + 1, gearY + 1, gearX + 18, gearY + 18, 0xffffffff);
+        gg.fill(gearX + 1, gearY + 1, gearX + 17, gearY + 17, 0xff8b8b8b);
+        for (int i = 0; i < 8; i++) if (!menu.getSlot(i).hasItem())
+            icon(gg, "rune-icon", leftPos + 27 + i % 2 * 18, topPos + 10 + i / 2 * 18, 16);
+        // Keep the black stats field strictly within x=185..271, above the scores.
+        gg.fill(leftPos + 271, topPos + 7, leftPos + 277, topPos + 129, 0xffc6c6c6);
+        gg.fill(leftPos + 184, topPos + 114, leftPos + 277, topPos + 166, 0xffc6c6c6);
+    }
+    
+    private void small(GuiGraphics gg, Component text, int x, int y, int color, boolean shadow) {
+        gg.pose().pushPose(); gg.pose().translate(x, y, 0); gg.pose().scale(SCALE, SCALE, 1);
+        gg.drawString(font, text, 0, 0, color, shadow); gg.pose().popPose();
+    }
+    private List<Row> rows(ItemStack item) {
+        List<Row> rows = new ArrayList<>(); ItemStack base = menu.getGearStack();
+        rows.add(heading("Base stats"));
+        var prototype = new ItemStack(item.getItem());
+        var seen = new HashSet<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>>();
+        for (var e : item.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
+            if (!e.slot().test(net.minecraft.world.entity.EquipmentSlot.MAINHAND) || !seen.add(e.attribute())) continue;
+            double playerBase = minecraft.player == null ? 0 : minecraft.player.getAttributeBaseValue(e.attribute());
+            double original = attributeValue(prototype, e.attribute(), playerBase);
+            double effective = attributeValue(item, e.attribute(), playerBase);
+            boolean changed = Math.abs(original - effective) > 0.0001;
+            Component detail = Component.literal(String.format(Locale.ROOT, "Base %.2f", original));
+            if (changed) detail = detail.copy().append(String.format(Locale.ROOT, " %+.1f%% = %.2f", original == 0 ? 0 : (effective / original - 1) * 100, effective));
+            rows.add(new Row(Component.translatable(e.attribute().value().getDescriptionId()).append(String.format(Locale.ROOT, ": %.2f", effective)), changed ? 0xffdd55 : 0xdddddd, detail));
         }
-
-        addAttributeDeltaLines(out, delta);
-
-        if (base.isDamageableItem() && preview.isDamageableItem()) {
-            int baseMax = base.getMaxDamage();
-            int prevMax = preview.getMaxDamage();
-            int dMax = prevMax - baseMax;
-            if (dMax != 0) out.add(coloredDelta("Max Durability", dMax));
-
-            int baseRem = baseMax - base.getDamageValue();
-            int prevRem = prevMax - preview.getDamageValue();
-            int dRem = prevRem - baseRem;
-            if (dRem != 0) out.add(coloredDelta("Durability (remaining)", dRem));
+        rows.add(heading("Stat enchants"));
+        var possible = SynergyRegistry.possibleSynergies(item);
+        for (var entry : RuneStats.get(item).view().entrySet()) {
+            var type = entry.getKey(); float value = entry.getValue();
+            boolean added = Math.abs(value - RuneStats.get(base).get(type)) > 0.001F;
+            boolean star = possible.stream().anyMatch(d -> d.inputA().equals(SynergyRegistry.statId(type)) || d.inputB().equals(SynergyRegistry.statId(type)));
+            Component text = Component.translatable("tooltip.runic.stat." + type.id()).append(Component.literal(String.format(Locale.ROOT, " %+.1f%s", value, type.isPercentBased() ? "%" : "")).withStyle(added ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.AQUA));
+            if (star) text = Component.literal("★ ").withStyle(net.minecraft.ChatFormatting.YELLOW).append(text.copy().withStyle(added ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.WHITE));
+            rows.add(new Row(text, added ? 0x66ff77 : 0xeeeeee, Component.translatable("tooltip.runic.stat_desc." + type.id()).append(Component.literal(String.format(Locale.ROOT, " Stacks: %d. Next rune contributes %.1f%% of its roll (100%%, 50%%, 33.3%%, ...); each uses a slot. Stat caps still apply.", RuneStacking.count(item, type), RuneStacking.multiplier(RuneStacking.count(item, type)) * 100))).append(star ? String.format(Locale.ROOT, " Possible synergy: %.0f%%", RunicItemData.getSynergyChance(item) * 100) : "")));
         }
+        rows.add(heading("Enhancements"));
+        var baseEnchants = base.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
+        item.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet().forEach(e -> {
+            var rarity = net.revilodev.runic.loot.rarity.EnhancementRarities.get(e.getKey());
+            Component name = rarity.applyTo(net.minecraft.world.item.enchantment.Enchantment.getFullname(e.getKey(), e.getIntValue()));
+            boolean added = e.getIntValue() > baseEnchants.getLevel(e.getKey());
+            if (added) name = name.copy().withStyle(net.minecraft.ChatFormatting.GREEN);
+            String key = "tooltip.runic." + e.getKey().unwrapKey().orElseThrow().location().getPath();
+            Component desc = net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key) : Component.literal("Applies " + e.getKey().value().description().getString() + " at level " + e.getIntValue() + ".");
+            rows.add(new Row(name, added ? 0x66ff77 : 0xeeeeee, desc));
+        });
+        for (var id : RunicItemData.getSynergies(item)) {
+            String key = id.getPath().replace("synergy/", "");
+            Component name = Component.literal(net.revilodev.runic.item.GearTooltips.synergyIcon(id) + " ").withStyle(net.minecraft.ChatFormatting.GOLD)
+                    .append(net.revilodev.runic.item.RarityTintedItemName.tintedName(net.minecraft.ChatFormatting.GOLD, item, Component.translatable("tooltip.runic.synergy." + key)));
+            rows.add(new Row(name, 0xffd45a, Component.translatable("tooltip.runic.synergy_desc." + key)));
+        }
+        for (var id : RunicItemData.getMythicRunes(item)) rows.add(new Row(net.revilodev.runic.item.RarityTintedItemName.tintedName(net.minecraft.ChatFormatting.DARK_PURPLE, item, Component.translatable("tooltip.runic.mythic." + id.getPath().replace("mythic/", ""))), 0xff66ee, Component.translatable("tooltip.runic.mythic_desc." + id.getPath().replace("mythic/", ""))));
+        var relic = RunicItemData.getRelicId(item);
+        if (relic != null) {
+            rows.add(heading("Artifact"));
+            String path = relic.getPath();
+            String picture = path.contains("dragon") ? "relic-dragon-icon" : path.contains("guardian") ? "relic-elder-icon" : path.contains("warden") ? "relic-warden-icon" : "relic-wither-icon";
+            rows.add(new Row(net.revilodev.runic.relic.RelicRegistry.displayName(relic), 0xffcc66, Component.translatable("tooltip.runic.relic_base." + path), false, picture));
+        }
+        boolean anyAttributes = Arrays.stream(GearAttribute.values()).anyMatch(attr -> GearAttributes.has(item, attr));
+        if (anyAttributes) rows.add(heading("Attributes"));
+        for (var attr : GearAttribute.values()) if (GearAttributes.has(item, attr)) rows.add(new Row(attr.displayName().copy().append(" " + GearAttributes.getLevel(item, attr)), attr.color().getColor() == null ? 0xeeeeee : attr.color().getColor(), Component.translatable("tooltip.runic.attribute_desc." + attr.id())));
+        return rows;
+    }
+    @Override public void render(GuiGraphics gg, int mouseX, int mouseY, float partial) {
+        super.render(gg, mouseX, mouseY, partial); ItemStack item = shown(); int x = leftPos + 185, y = topPos + 10;
+        if (!ItemStack.isSameItemSameComponents(item, expansionItem)) {
+            expansion.clear(); scroll = 0; expansionItem = item.copy();
+        }
+        if (!item.isEmpty()) {
+            int cap = RuneSlots.capacity(item), used = RuneSlots.used(item), oldUsed = RuneSlots.used(menu.getGearStack()), oldCap = RuneSlots.capacity(menu.getGearStack());
+            boolean synergy = !RunicItemData.getSynergies(item).isEmpty();
+            int count = Math.min(cap, 20), width = font.width(String.valueOf(net.revilodev.runic.item.GearTooltips.SLOT_EMPTY));
+            int slotsX = x + (86 - Math.round((count + (synergy ? 1 : 0)) * width * SCALE)) / 2;
+            for (int i = 0; i < count; i++) {
+                int color = i >= oldCap || i >= used && i < oldUsed ? 0x55ff77 : i >= oldUsed && i < used ? 0xff5555 : 0xffffff;
+                small(gg, Component.literal(String.valueOf(i < used ? net.revilodev.runic.item.GearTooltips.SLOT_FILLED : net.revilodev.runic.item.GearTooltips.SLOT_EMPTY)), slotsX + Math.round(i * width * SCALE), y, color, false);
+            }
+            if (synergy) small(gg, Component.literal(String.valueOf(net.revilodev.runic.item.GearTooltips.SLOT_FILLED)), slotsX + Math.round(count * width * SCALE), y, 0xffcc33, false);
+            long now = System.nanoTime(); double blend = lastFrame == 0 ? 1 : 1 - Math.exp(-Math.min(0.1, (now - lastFrame) / 1e9) * 9); lastFrame = now;
+            double target = 100.0 * RunicItemData.getCorruption(item) / Math.max(1, RunicConfig.exhaustedCorruptionThreshold()); corruption += (target - corruption) * blend;
+            gg.setColor(0.8F, 0.3F, 1F, 1F);
+            gg.blitSprite(ResourceLocation.withDefaultNamespace("hud/experience_bar_background"), x + 2, y + 12, 82, 5);
+            gg.enableScissor(x + 2, y + 12, x + 2 + (int) (82 * Math.clamp(corruption / 100, 0, 1)), y + 17);
+            gg.blitSprite(ResourceLocation.withDefaultNamespace("hud/experience_bar_progress"), x + 2, y + 12, 82, 5); gg.disableScissor(); gg.setColor(1, 1, 1, 1);
+            Component corruptionText = Component.literal(String.format(Locale.ROOT, "Corruption %.0f%%", corruption));
+            small(gg, corruptionText, x + (86 - Math.round(font.width(corruptionText) * SCALE)) / 2, y + 19, 0xdd99ff, false);
+            if (menu.usesCapacity()) small(gg, Component.literal("Capacity " + menu.capacityUsed() + "/" + menu.capacityMaximum() + "%"), x, y + 27, 0x99ddff, false);
+            var rows = rows(item); int start = menu.usesCapacity() ? 43 : 35;
+            int viewport = 114 - start;
+            double rowY = topPos + start - scroll;
+            gg.enableScissor(x, topPos + start - 1, leftPos + 271, topPos + 114);
+            int totalHeight = 0;
+            for (int i = 0; i < rows.size(); i++) {
+                Row row = rows.get(i);
+                var description = font.split(row.tooltip(), 126);
+                double old = expansion.getOrDefault(i, 0.0);
+                boolean over = !row.heading() && mouseX >= x && mouseX < leftPos + 271 && mouseY >= Math.max(topPos + start, rowY) && mouseY < Math.min(topPos + 114, rowY + 9 + old);
+                double targetHeight = over ? description.size() * 7 + 3 : 0;
+                double expanded = old + (targetHeight - old) * blend;
+                if (Math.abs(expanded - targetHeight) < 0.2) expanded = targetHeight;
+                expansion.put(i, expanded);
+                int ry = (int) rowY, height = 9 + (int) Math.ceil(expanded);
+                if (ry + height >= topPos + start && ry < topPos + 114) {
+                    int drawY = ry - (over ? 1 : 0);
+                    if (!row.heading()) {
+                        int alpha = (i % 2 == 1 ? 26 : 0) + (over ? 26 : 0);
+                        if (over) gg.fill(x + 1, drawY + 2, leftPos + 271, drawY + height + 2, 0x66000000);
+                        gg.fill(x, drawY, leftPos + 271, drawY + height, alpha << 24 | 0xffffff);
+                    }
+                    int textX = x + 2;
+                    if (row.icon() != null) { icon(gg, row.icon(), textX, drawY, 7); textX += 9; }
+                    gg.pose().pushPose(); gg.pose().translate(textX, drawY + 1, 0); gg.pose().scale(SCALE, SCALE, 1);
+                    var nameLines = font.split(row.text(), (int) ((leftPos + 269 - textX) / SCALE));
+                    if (!nameLines.isEmpty()) gg.drawString(font, nameLines.getFirst(), 0, 0, row.color(), over);
+                    gg.pose().popPose();
+                    if (expanded > 0 && drawY + 9 < topPos + 114) {
+                        gg.enableScissor(x, Math.max(topPos + start - 1, drawY + 9), leftPos + 271, Math.min(topPos + 114, drawY + height));
+                        for (int n = 0; n < description.size(); n++) {
+                            gg.pose().pushPose(); gg.pose().translate(x + 3, drawY + 10 + n * 7, 0); gg.pose().scale(SCALE, SCALE, 1);
+                            gg.drawString(font, description.get(n), 0, 0, 0xaaaaaa, false); gg.pose().popPose();
+                        }
+                        gg.disableScissor();
+                    }
+                }
+                rowY += height; totalHeight += height;
+            }
+            gg.disableScissor(); contentHeight = totalHeight;
+            scroll = Math.clamp(scroll, 0, Math.max(0, totalHeight - viewport));
+            double[] targets = {Math.clamp(attributeValue(item, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 1) * 5, 0, 100), Math.clamp(RuneStats.get(item).get(RuneStatType.POWER) + RuneStats.get(item).get(RuneStatType.ABILITY_POWER), 0, 100), Math.clamp(attributeValue(item, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, 4) * 25, 0, 100)};
+            String[] icons = {Component.translatable("tooltip.runic.stat.attack_damage").getString().split(" ")[0], Component.translatable("tooltip.runic.stat.power").getString().split(" ")[0], Component.translatable("tooltip.runic.stat.attack_speed").getString().split(" ")[0]}; String[] labels = {"Damage", "Power", "Speed"};
+            for (int i = 0; i < 3; i++) {
+                scores[i] += (targets[i] - scores[i]) * blend;
+                int cx = x + i * 29 + 14;
+                centered(gg, Component.literal(icons[i]), cx, topPos + 120, 1.4F, 0xffcc66);
+                centered(gg, Component.literal(labels[i]), cx, topPos + 137, 0.8F, 0xffcc66);
+                centered(gg, Component.literal(String.format(Locale.ROOT, "%.1f", scores[i])), cx, topPos + 149, 0.9F, 0xffffff);
+            }
 
-        RuneStats bStats = RuneStats.get(base);
-        RuneStats pStats = RuneStats.get(preview);
-
-        Map<RuneStatType, Float> bm = bStats == null ? Map.of() : bStats.view();
-        Map<RuneStatType, Float> pm = pStats == null ? Map.of() : pStats.view();
-
-        if (!bm.isEmpty() || !pm.isEmpty()) {
-            List<RuneStatType> keys = new ArrayList<>();
-            keys.addAll(bm.keySet());
-            for (RuneStatType t : pm.keySet()) if (!keys.contains(t)) keys.add(t);
-            keys.sort(Comparator.comparing(RuneStatType::id));
-
-            for (RuneStatType t : keys) {
-                float bv = bm.getOrDefault(t, 0.0F);
-                float pv = pm.getOrDefault(t, 0.0F);
-                float dv = pv - bv;
-                if (Math.abs(dv) <= 0.0001F) continue;
-                out.add(hideStatRoll
-                        ? statAddedLine(t, dv)
-                        : coloredValue(pretty(t.id()), t, dv));
+        }
+        if (!menu.getPreviewStack().isEmpty() && invalid(menu.getPreviewStack())) {
+            var tag = menu.getPreviewStack().getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
+            Component reason = Component.translatable(tag.getCompound("preview_delta").getString("failure_key"));
+            small(gg, Component.literal("Cannot forge (hover)"), x, topPos + 153, 0xff7777, false);
+            if (mouseX >= x && mouseX < leftPos + 271 && mouseY >= topPos + 151 && mouseY < topPos + 165)
+                gg.renderTooltip(font, reason, mouseX, mouseY);
+        }
+        renderForgeAnimation(gg);
+        renderTooltip(gg, mouseX, mouseY);
+    }
+    private void centered(GuiGraphics gg, Component text, int center, int y, float scale, int color) {
+        gg.pose().pushPose(); gg.pose().translate(center, y, 0); gg.pose().scale(scale, scale, 1);
+        gg.drawString(font, text, -font.width(text) / 2, 0, color, true); gg.pose().popPose();
+    }
+    private void renderForgeAnimation(GuiGraphics gg) {
+        if (animationStarted == 0) return;
+        double elapsed = (System.currentTimeMillis() - animationStarted) / 1000.0;
+        if (elapsed > 1.1) return;
+        gg.pose().pushPose(); gg.pose().translate(0, 0, 350);
+        if (elapsed < 0.65) {
+            double t = Math.clamp(elapsed / 0.65, 0, 1), eased = t * t * (3 - 2 * t);
+            for (int i = 0; i < forgingItems.size(); i++) if (!forgingItems.get(i).isEmpty()) {
+                int sx = (i < 8 ? 27 : 117) + i % 2 * 18, sy = 10 + (i % 8) / 2 * 18;
+                int px = leftPos + (int) Math.round(sx + (79 - sx) * eased);
+                int py = topPos + (int) Math.round(sy + (27 - sy) * eased - Math.sin(t * Math.PI) * 10);
+                float size = (float) (1 - t * 0.65);
+                gg.pose().pushPose(); gg.pose().translate(px + 8, py + 8, 0); gg.pose().scale(size, size, 1);
+                gg.renderItem(forgingItems.get(i), -8, -8); gg.pose().popPose();
+            }
+        } else {
+            if (!completionSound && minecraft != null && minecraft.player != null) {
+                minecraft.player.playSound(net.minecraft.sounds.SoundEvents.AMETHYST_BLOCK_CHIME, 0.7F, 1.4F); completionSound = true;
+            }
+            double t = (elapsed - 0.65) / 0.45;
+            for (int i = 0; i < 18; i++) {
+                double angle = i * Math.PI * 2 / 18, radius = 4 + 24 * t;
+                int px = leftPos + 87 + (int) (Math.cos(angle) * radius), py = topPos + 35 + (int) (Math.sin(angle) * radius);
+                int alpha = (int) (255 * Math.max(0, 1 - t));
+                gg.fill(px - 1, py - 1, px + 1, py + 1, alpha << 24 | (i % 2 == 0 ? 0xffdd77 : 0xdbaaff));
             }
         }
-
-        return out;
-    }
-
-    private static CompoundTag getPreviewDelta(ItemStack stack) {
-        CustomDataAccessor accessor = new CustomDataAccessor(stack);
-        return accessor.getPreviewDelta();
-    }
-
-    private static boolean isPreviewInvalid(ItemStack stack) {
-        return new CustomDataAccessor(stack).isPreviewInvalid();
-    }
-
-    private static String formatNumber(double value) {
-        long rounded = Math.round(value);
-        return Math.abs(value - rounded) < 0.001D ? Long.toString(rounded) : String.format(Locale.ROOT, "%.1f", value);
-    }
-
-    private static String signedPercent(int value) {
-        return (value > 0 ? "+" : "") + value + "%";
-    }
-
-    private static String slotIcons(int used, int capacity) {
-        int cap = Math.max(0, capacity);
-        int filled = Math.max(0, Math.min(used, cap));
-        StringBuilder sb = new StringBuilder(cap);
-        for (int i = 0; i < filled; i++) sb.append('O');
-        for (int i = filled; i < cap; i++) sb.append('o');
-        return sb.toString();
-    }
-
-    // adds attribute delta lines
-    private static void addAttributeDeltaLines(List<Component> out, CompoundTag delta) {
-        if (delta == null || !delta.contains("attrs", Tag.TAG_COMPOUND)) return;
-        CompoundTag attrs = delta.getCompound("attrs");
-        if (attrs.isEmpty()) return;
-
-        for (GearAttribute attr : GearAttribute.values()) {
-            if (!attrs.contains(attr.id(), Tag.TAG_INT)) continue;
-            int value = attrs.getInt(attr.id());
-            if (value == 0) continue;
-
-            String prefix = value > 0 ? "+" : "-";
-            String suffix = Math.abs(value) > 1 ? " " + toRoman(Math.abs(value)) : "";
-            out.add(Component.literal(prefix)
-                    .append(attr.displayName().copy())
-                    .append(Component.literal(suffix))
-                    .withStyle(value > 0 ? ChatFormatting.GREEN : ChatFormatting.RED));
-        }
-    }
-
-    private record CustomDataAccessor(ItemStack stack) {
-        CompoundTag getPreviewDelta() {
-            var data = stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-            return data.contains(PREVIEW_DELTA, Tag.TAG_COMPOUND) ? data.getCompound(PREVIEW_DELTA) : null;
-        }
-
-        boolean isPreviewInvalid() {
-            return stack.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getBoolean(PREVIEW_INVALID);
-        }
-    }
-
-
-    private List<Component> buildStatRollLines(ItemStack gear, ItemStack enhancement) {
-        if (!Screen.hasControlDown()) return List.of();
-        if (gear.isEmpty()) return List.of();
-
-        RuneStats enhancementStats = RuneStats.get(enhancement);
-        if (enhancementStats == null || enhancementStats.isEmpty()) return List.of();
-
-        RuneStatType type = enhancementStats.view().keySet().stream().findFirst().orElse(null);
-        if (type == null) return List.of();
-
-        boolean etching = enhancement.getItem() instanceof net.revilodev.runic.item.custom.EtchingItem;
-        int shift = this.menu.instableShiftForPreview(gear);
-
-        float min = etching ? type.etchingMinPercent() : type.minPercent();
-        float max = etching ? type.etchingMaxPercent() : type.maxPercent();
-        min = Math.max(0.0F, min - shift);
-        max = Math.max(min, max - shift);
-
-        float multiplier = this.menu.powerMultiplierForPreview(gear);
-        float minAdjusted = min * multiplier;
-        float maxAdjusted = max * multiplier;
-
-        return List.of(
-                Component.translatable("tooltip.runic.preview_stat_roll_range",
-                        pretty(type.id()),
-                        formatSignedValue(type, minAdjusted),
-                        formatSignedValue(type, maxAdjusted)).withStyle(ChatFormatting.AQUA)
-        );
-    }
-
-    // checks whether inscription
-    private static boolean isInscription(ItemStack stack) {
-        return stack.is(ModItems.REPAIR_INSCRIPTION.get())
-                || stack.is(ModItems.EXPANSION_INSCRIPTION.get())
-                || stack.is(ModItems.NULLIFICATION_INSCRIPTION.get())
-                || stack.is(ModItems.UPGRADE_INSCRIPTION.get())
-                || stack.is(ModItems.REROLL_INSCRIPTION.get())
-                || stack.is(ModItems.CURSED_INSCRIPTION.get())
-                || stack.is(ModItems.WILD_INSCRIPTION.get())
-                || stack.is(ModItems.EXTRACTION_INSCRIPTION.get())
-                || stack.is(ModItems.RESONANCE_INSCRIPTION.get())
-                || stack.is(ModItems.PURIFICATION_INSCRIPTION.get())
-                || stack.is(ModItems.STABILIZATION_INSCRIPTION.get())
-                || stack.is(ModItems.TEMPERING_INSCRIPTION.get())
-                || stack.is(ModItems.RELIC_SOCKET_INSCRIPTION.get());
-    }
-
-    private static boolean hidesOutcomePreview(ItemStack stack) {
-        return stack.is(ModItems.WILD_INSCRIPTION.get());
-    }
-
-    private static Component coloredDelta(String label, int delta) {
-        ChatFormatting fmt = delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED;
-        String s = (delta > 0 ? "+" : "") + delta;
-        return Component.literal(label + ": " + s).withStyle(fmt);
-    }
-
-    private static Component coloredValue(String label, RuneStatType type, float delta) {
-        ChatFormatting fmt = delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED;
-        return Component.literal((delta > 0 ? "+" : "-") + label).withStyle(fmt);
-    }
-
-    private static Component statAddedLine(RuneStatType type, float delta) {
-        ChatFormatting fmt = delta > 0 ? ChatFormatting.GREEN : ChatFormatting.RED;
-        return Component.literal(delta > 0 ? "+" : "-")
-                .append(Component.translatable("tooltip.runic.stat." + type.id()))
-                .withStyle(fmt);
-    }
-
-    private static String trimDouble(double v) {
-        double av = Math.abs(v);
-        if (av >= 1000.0) return String.format(Locale.ROOT, "%.0f", v);
-        if (av >= 100.0) return String.format(Locale.ROOT, "%.1f", v);
-        if (av >= 10.0) return String.format(Locale.ROOT, "%.2f", v);
-        if (av >= 1.0) return String.format(Locale.ROOT, "%.2f", v);
-        if (av >= 0.1) return String.format(Locale.ROOT, "%.2f", v);
-        return String.format(Locale.ROOT, "%.3f", v);
-    }
-
-    private static String formatSignedValue(RuneStatType type, float v) {
-        float av = Math.abs(v);
-        String num = Math.abs(av - Math.round(av)) < 0.001f
-                ? String.format(Locale.ROOT, "%.0f", av)
-                : String.format(Locale.ROOT, "%.1f", av);
-        return (v >= 0 ? "+" : "-") + num + (type.isPercentBased() ? "%" : "");
-    }
-
-    private static String pretty(String id) {
-        if (id == null || id.isBlank()) return "";
-        String[] parts = id.split("_");
-        StringBuilder sb = new StringBuilder();
-        for (String p : parts) {
-            if (p.isEmpty()) continue;
-            sb.append(Character.toUpperCase(p.charAt(0))).append(p.substring(1)).append(' ');
-        }
-        return sb.toString().trim();
-    }
-
-    private static String toRoman(int v) {
-        if (v <= 0) return "0";
-        if (v >= 10) return "X";
-        return switch (v) {
-            case 1 -> "I";
-            case 2 -> "II";
-            case 3 -> "III";
-            case 4 -> "IV";
-            case 5 -> "V";
-            case 6 -> "VI";
-            case 7 -> "VII";
-            case 8 -> "VIII";
-            case 9 -> "IX";
-            default -> "";
-        };
-    }
-
-
-    private static void moveVanillaStatsToTop(List<Component> tooltip) {
-        if (tooltip.size() <= 1) return;
-
-        List<Component> statLines = new ArrayList<>();
-        List<Integer> removeIdx = new ArrayList<>();
-
-        for (int i = 0; i < tooltip.size(); i++) {
-            Component c = tooltip.get(i);
-            if (isAttributeHeader(c)) {
-                removeIdx.add(i);
-                continue;
-            }
-            if (isLikelyVanillaStatLine(c)) {
-                statLines.add(c);
-                removeIdx.add(i);
-            }
-        }
-
-        if (statLines.isEmpty()) {
-            for (int i = removeIdx.size() - 1; i >= 0; i--) {
-                tooltip.remove((int) removeIdx.get(i));
-            }
-            return;
-        }
-
-        for (int i = removeIdx.size() - 1; i >= 0; i--) {
-            tooltip.remove((int) removeIdx.get(i));
-        }
-
-        int insertAt = Math.min(1, tooltip.size());
-        tooltip.addAll(insertAt, statLines);
-    }
-
-    // checks whether likely vanilla stat line
-    private static boolean isLikelyVanillaStatLine(Component c) {
-        String key = keyOf(c);
-        if (key != null) {
-            if (key.startsWith("attribute.modifier.") || key.startsWith("attribute.name.")) return true;
-        }
-
-        String s = c.getString();
-        if (s == null || s.isEmpty()) return false;
-
-        String trimmed = s.trim();
-        if (trimmed.isEmpty()) return false;
-
-        char ch = trimmed.charAt(0);
-        boolean startsNumeric = (ch == '+' || ch == '-' || (ch >= '0' && ch <= '9'));
-        if (!startsNumeric) return false;
-
-        if (trimmed.contains("%")) return false;
-        if (trimmed.endsWith(":")) return false;
-        return true;
-    }
-
-    private static String keyOf(Component c) {
-        if (c == null) return null;
-        if (c.getContents() instanceof TranslatableContents tc) {
-            return tc.getKey();
-        }
-        return null;
-    }
-
-    private static boolean isAttributeHeader(Component c) {
-        String key = keyOf(c);
-        if (key != null && key.startsWith("item.modifiers.")) return true;
-        String s = c.getString();
-        return s != null && s.startsWith("When ") && s.endsWith(":");
-    }
-
-    @Override
-    protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) {
-        gg.pose().pushPose();
-        float s = 0.85f;
-        gg.pose().scale(s, s, 1f);
-        int tx = (int) (this.titleLabelX / s);
-        int ty = (int) (this.titleLabelY / s);
-        gg.drawString(this.font, this.title, tx, ty, 0x404040, false);
         gg.pose().popPose();
-
-        gg.drawString(this.font, this.playerInventoryTitle, this.inventoryLabelX, this.inventoryLabelY, 0x404040, false);
+    }
+    @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
+        if (x >= leftPos + 185 && x < leftPos + 271 && y >= topPos + 35 && y < topPos + 114) { scroll = Math.clamp(scroll - (int) Math.signum(vertical) * 12, 0, Math.max(0, contentHeight - 70)); return true; }
+        return super.mouseScrolled(x, y, horizontal, vertical);
+    }
+    @Override protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) { }
+    private static double attributeValue(ItemStack item, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double base) {
+        var modifiers = item.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers();
+        double add = 0, multiplyBase = 0, multiplyTotal = 1;
+        for (var entry : modifiers) if (entry.attribute().equals(attribute) && entry.slot().test(net.minecraft.world.entity.EquipmentSlot.MAINHAND)) {
+            switch (entry.modifier().operation()) {
+                case ADD_VALUE -> add += entry.modifier().amount();
+                case ADD_MULTIPLIED_BASE -> multiplyBase += entry.modifier().amount();
+                case ADD_MULTIPLIED_TOTAL -> multiplyTotal *= 1 + entry.modifier().amount();
+            }
+        }
+        return (base + add) * (1 + multiplyBase) * multiplyTotal;
     }
 }

@@ -158,7 +158,10 @@ public final class RunicLangProviders {
             add("tooltip.runic.wild_inscription", "Mutates one enhancement into another of the same category, adding corruption and chaos.");
             add("tooltip.runic.cursed_inscription", "Attempts to force a stat beyond its limit. Failure curses and damages the item.");
             add("tooltip.runic.extraction_inscription", "Extracts one enhancement, sealing the item and increasing corruption.");
-            add("tooltip.runic.purification_inscription", "Removes one negative attribute, but adds brittleness, increases corruption, and may reduce durability.");
+            add("tooltip.runic.purification_inscription", "Removes one level of a selected negative attribute, increases corruption, and may reduce maximum durability.");
+            add("message.runic.batch_invalid", "Queued operation cannot be applied. Check rune compatibility and slots.");
+            add("message.runic.capacity_exceeded", "Enhancement capacity exceeded. Remove an enhancement.");
+            add("gui.runic.purification_target", "Cleanse: %s");
             add("tooltip.runic.stabilization_inscription", "Stabilizes an item at the cost of brittleness and corruption.");
             add("tooltip.runic.tempering_inscription", "Reinforces an item, reducing durability loss but increasing corruption.");
             add("tooltip.runic.relic_socket_inscription", "Adds a relic socket, allowing one future relic to be bound to the item.");
@@ -262,10 +265,10 @@ public final class RunicLangProviders {
             add("tooltip.runic.synergy.venom_burst", "Venom Burst");
             add("tooltip.runic.synergy.berserk", "Berserk");
             add("tooltip.runic.synergy.ice_burst", "Ice Burst");
-            add("tooltip.runic.synergy_desc.shatter", "Freezing and fire aspect shatter frozen enemies, dealing 50% max health or their remaining health, whichever is greater.");
+            add("tooltip.runic.synergy_desc.shatter", "Freezing and flame burst against chilled enemies, dealing weapon-based damage in an area (maximum 12 health). Bosses and enemies with at least 100 maximum health take half damage (maximum 6 health).");
             add("tooltip.runic.synergy_desc.bloodfire", "Bleeding and fire aspect create soul fire damage that spreads for 1 second to touching enemies and bursts into blood particles on death.");
-            add("tooltip.runic.synergy_desc.corrosion", "Toxic and diminishing make poisoned or weakened enemies take bonus damage that partially ignores armor.");
-            add("tooltip.runic.synergy_desc.fury", "Attack damage and attack speed increase damage against enemies below 10% health.");
+            add("tooltip.runic.synergy_desc.corrosion", "Poison and weakening grant bonus weapon damage against poisoned or weakened enemies and bypass a portion of armor damage reduction.");
+            add("tooltip.runic.synergy_desc.fury", "Attack damage and weakening increase damage against enemies below 10% health.");
             add("tooltip.runic.synergy_desc.juggernaut", "Taking a heavy hit briefly grants strong resistance and knockback control.");
             add("tooltip.runic.synergy_desc.tempest", "Shocking attacks build charge on enemies; when they die, the charge splits into zaps across nearby enemies.");
             add("tooltip.runic.synergy_desc.reaper", "Leeching and diminishing drain weakened enemies harder while healing you for the normal leech amount.");

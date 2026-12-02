@@ -175,6 +175,12 @@ public final class RuneStats {
         }
 
         // keep raw stats and the source item id together
+        CompoundTag counts = root.getCompound(RuneStacking.KEY);
+        for (String key : new java.util.HashSet<>(counts.getAllKeys())) {
+            RuneStatType type = RuneStatType.byId(key);
+            if (stats == null || type == null || !stats.has(type)) counts.remove(key);
+        }
+        if (counts.isEmpty()) root.remove(RuneStacking.KEY); else root.put(RuneStacking.KEY, counts);
         if (stats == null || stats.isEmpty()) {
             root.remove(NBT_KEY);
             root.remove(BASE_ITEM_KEY);

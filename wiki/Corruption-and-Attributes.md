@@ -37,4 +37,4 @@ The two rolls are independent, so one corruption gain can add both a negative an
 
 ## Managing Corruption
 
-Restoration removes corruption at the cost of maximum durability and Brittle. Purification removes one removable negative attribute but adds corruption and Brittle. Stabilization trades Unstable for Brittle. Reaching the threshold permanently applies Exhausted even if corruption is later lowered.
+Restoration removes corruption at the cost of maximum durability and Brittle. Purification removes one selected negative attribute level but adds corruption and may reduce maximum durability. Stabilization trades Unstable for Brittle. Reaching the threshold permanently applies Exhausted even if corruption is later lowered.

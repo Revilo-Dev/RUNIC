@@ -22,6 +22,7 @@ Rune A + Rune B ──synergy roll──▶ Free bonus effect
 | Synergy | Required runes | Main purpose |
 |---|---|---|
 | Berserk | Attack Speed + Attack Damage | Sustained combat speed |
+| Executioner's Fury | Attack Damage + Weakening Chance | Finishing weakened enemies |
 | Bloodfire | Flame Chance + Bleeding Chance | Fire and bleed pressure |
 | Corrosion | Poison Chance + Weakening Chance | Armor penetration |
 | Frostbite | Freezing Chance + Bleeding Chance | Stronger freezing and chilled damage |
@@ -61,7 +62,7 @@ Bloodfire combines burning and bleeding into sustained pressure. It applies **4 
 
 **Recipe:** `poison_chance` + `weakening_chance`
 
-Corrosion makes poisoned or weakened enemies easier to break through. By default, it ignores **25% of the target's armor** and adds **20% bonus damage** through its configured damage multiplier.
+Corrosion makes poisoned or weakened enemies easier to break through. By default, it bypasses **25% of armor damage reduction** and adds **20% bonus weapon damage**, before rune-quality and synergy-power scaling. Armor bypass is capped at 100%; shields, resistance, and enchantment protection still apply. It does not trigger from damage-over-time ticks.
 
 **Best for:** heavily armored enemies and durable bosses.
 
@@ -91,7 +92,7 @@ This synergy creates an area-control burst around a frozen or shocked target. It
 
 **Recipe:** `freezing_chance` + `flame_chance`
 
-Shatter turns the clash between freezing and fire into an area burst. It reaches **3 blocks**, deals damage using a **35% multiplier**, and can trigger once every **2 seconds** by default.
+Shatter turns the clash between freezing and fire into an area burst. It reaches **3 blocks**, deals weapon-hit damage using a **35% multiplier** scaled by rune quality and synergy power, and can trigger once every **2 seconds** by default. Each target takes at most **12 health** of Shatter damage. Dragons, Withers, Wardens, and enemies with at least 100 maximum health take half damage, capped at **6 health**. Damage never scales with the target's current or maximum health.
 
 **Best for:** burst damage against packed enemies.
 

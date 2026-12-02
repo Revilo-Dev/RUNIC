@@ -37,7 +37,7 @@ public final class SynergyRegistry {
         register(statId(RuneStatType.FREEZING_CHANCE), statId(RuneStatType.FLAME_CHANCE), SHATTER);
         register(statId(RuneStatType.FLAME_CHANCE), statId(RuneStatType.BLEEDING_CHANCE), BLOODFIRE);
         register(statId(RuneStatType.POISON_CHANCE), statId(RuneStatType.WEAKENING_CHANCE), CORROSION);
-        register(statId(RuneStatType.ATTACK_DAMAGE), statId(RuneStatType.ATTACK_SPEED), EXECUTIONERS_FURY);
+        register(statId(RuneStatType.ATTACK_DAMAGE), statId(RuneStatType.WEAKENING_CHANCE), EXECUTIONERS_FURY);
         register(statId(RuneStatType.STONE), statId(RuneStatType.RESISTANCE), JUGGERNAUT);
         register(statId(RuneStatType.SHOCKING_CHANCE), statId(RuneStatType.ATTACK_SPEED), TEMPEST);
         register(statId(RuneStatType.LEECHING_CHANCE), statId(RuneStatType.WEAKENING_CHANCE), REAPER);

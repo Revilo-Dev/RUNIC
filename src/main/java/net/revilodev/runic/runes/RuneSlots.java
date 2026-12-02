@@ -52,7 +52,7 @@ public final class RuneSlots {
         // stat runes count by stat entry
         RuneStats stats = RuneStats.get(stack);
         if (stats != null && !stats.isEmpty()) {
-            total += stats.view().size();
+            for (var type : stats.view().keySet()) total += net.revilodev.runic.stat.RuneStacking.count(stack, type);
         }
 
         // effect enchants count by valid runic effect

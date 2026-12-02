@@ -19,6 +19,10 @@ import java.util.stream.Collectors;
 public final class RunicConfig {
 
     public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue USE_CAPACITY_SYSTEM;
+    public static final ModConfigSpec.IntValue ENHANCEMENT_CAPACITY;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> CAPACITY_COSTS;
+    public static final ModConfigSpec.ConfigValue<List<? extends String>> ITEM_CAPACITIES;
 
     private static final ModConfigSpec.BooleanValue DISABLE_ALL;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> BLACKLIST_RAW;
@@ -629,6 +633,10 @@ public final class RunicConfig {
         ICE_PRISON_BOSS_DURATION_MULTIPLIER = builder.defineInRange("forging.synergy_effects.ice_prison_boss_duration_multiplier", 0.25D, 0.0D, 1.0D);
         ICE_PRISON_COOLDOWN_TICKS = builder.defineInRange("forging.synergy_effects.ice_prison_cooldown_ticks", 100, 0, Integer.MAX_VALUE);
 
+        USE_CAPACITY_SYSTEM = builder.comment("Enable an enhancement power budget in addition to rune slots.").define("forging.use_capacity_system", false);
+        ENHANCEMENT_CAPACITY = builder.defineInRange("forging.capacity_percent", 100, 1, 10000);
+        CAPACITY_COSTS = builder.comment("Overrides: enhancement id=capacity cost. Defaults scale with stat strength, effect level, or mythic power.").defineListAllowEmpty("forging.capacity_costs", List.of("runic:stat/attack_damage=20", "runic:stat/attack_speed=20"), value -> value instanceof String);
+        ITEM_CAPACITIES = builder.comment("Per-item capacity overrides: minecraft:diamond_sword=100").defineListAllowEmpty("forging.item_capacity_overrides", List.of(), value -> value instanceof String);
         SPEC = builder.build();
     }
 

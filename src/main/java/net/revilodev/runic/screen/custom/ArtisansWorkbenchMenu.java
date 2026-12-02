@@ -58,6 +58,10 @@ import java.util.*;
 
 public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     public static final int BUTTON_FORGE = 0;
+    public static final int BUTTON_PURIFICATION_BASE = 1;
+    private static final List<GearAttribute> PURIFIABLE_ATTRIBUTES = List.of(
+            GearAttribute.BRITTLE, GearAttribute.FRACTURED, GearAttribute.INSTABLE,
+            GearAttribute.CHAOTIC, GearAttribute.CURSED, GearAttribute.OVERFORGED);
 
     // preview flags live on the output stack
     private static final String ROOT = "runic";
@@ -70,7 +74,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     private final Level level;
 
     // slot 0 enhancement slot 1 target gear
-    private final SimpleContainer input = new SimpleContainer(2) {
+    private final SimpleContainer input = new SimpleContainer(17) {
         @Override
         public void setChanged() {
             super.setChanged();
@@ -79,35 +83,37 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     };
 
     private final ResultContainer preview = new ResultContainer();
+    private final net.minecraft.world.inventory.SimpleContainerData capacityData = new net.minecraft.world.inventory.SimpleContainerData(4);
+    private ItemStack previewGear = ItemStack.EMPTY;
+    private final List<ItemStack> previewInputs = new ArrayList<>();
+    private final List<ItemStack> extractionOutputs = new ArrayList<>();
+    private int activeInputSlot;
+    private GearAttribute purificationTarget;
+    private GearAttribute previewPurificationTarget;
+    private boolean forging;
     private static final Random RNG = new Random();
 
     private ArtisansWorkbenchMenu(int id, Inventory inv, ContainerLevelAccess access) {
         super(net.revilodev.runic.screen.ModMenuTypes.ARTISANS_WORKBENCH.get(), id);
         this.access = access;
         this.level = inv.player.level();
+        addDataSlots(capacityData);
 
-        this.addSlot(new Slot(input, 0, 26, 53) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
-                return isEnhancementItem(stack) || isInscription(stack);
-            }
-
-            @Override
-            public int getMaxStackSize() {
-                return 64;
-            }
-        });
-
-        this.addSlot(new Slot(input, 1, 80, 53) {
-            @Override
-            public boolean mayPlace(ItemStack stack) {
+        for (int i = 0; i < 16; i++) {
+            final boolean inscription = i >= 8;
+            int n = i % 8;
+            this.addSlot(new Slot(input, i, (inscription ? 117 : 27) + n % 2 * 18, 10 + n / 2 * 18) {
+                @Override public boolean mayPlace(ItemStack stack) {
+                    return inscription ? isInscription(stack) : isEnhancementItem(stack);
+                }
+                @Override public int getMaxStackSize() { return 1; }
+            });
+        }
+        this.addSlot(new Slot(input, 16, 79, 27) {
+            @Override public boolean mayPlace(ItemStack stack) {
                 return !isEnhancementItem(stack) && !isInscription(stack);
             }
-
-            @Override
-            public int getMaxStackSize() {
-                return 1;
-            }
+            @Override public int getMaxStackSize() { return 1; }
         });
 
         this.addSlot(new Slot(preview, 0, 2000, 2000) {
@@ -148,12 +154,16 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     public ItemStack getEnhancementStack() {
-        return this.input.getItem(0);
+        return this.input.getItem(activeInputSlot);
     }
 
     public ItemStack getGearStack() {
-        return this.input.getItem(1);
+        return this.input.getItem(16);
     }
+    public boolean usesCapacity() { return capacityData.get(0) != 0; }
+    public int capacityUsed() { return capacityData.get(1); }
+    public int forgeRevision() { return capacityData.get(3); }
+    public int capacityMaximum() { return capacityData.get(2); }
 
     @Override
     public void slotsChanged(Container container) {
@@ -162,8 +172,23 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
     @Override
     public boolean clickMenuButton(Player player, int id) {
+        if (id >= BUTTON_PURIFICATION_BASE && id < BUTTON_PURIFICATION_BASE + GearAttribute.values().length) {
+            if (this.level.isClientSide) return true;
+            GearAttribute selected = GearAttribute.values()[id - BUTTON_PURIFICATION_BASE];
+            if (java.util.stream.IntStream.range(8, 16).noneMatch(i -> input.getItem(i).is(ModItems.PURIFICATION_INSCRIPTION.get()))
+                    || !purificationTargets(getGearStack()).contains(selected)) return false;
+            purificationTarget = selected;
+            updatePreview();
+            return true;
+        }
         if (id != BUTTON_FORGE) return super.clickMenuButton(player, id);
         if (this.level.isClientSide) return true;
+        // Reject stale requests rather than forging an outcome the player has not seen.
+        if (!ItemStack.matches(previewGear, getGearStack())
+                || !inputsMatchPreview()) {
+            updatePreview();
+            return false;
+        }
 
         ItemStack outView = this.preview.getItem(0);
         if (outView.isEmpty()) return false;
@@ -175,58 +200,103 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             return false;
         }
 
-        ItemStack enh = this.input.getItem(0);
-        ItemStack gear = this.input.getItem(1);
-        if (enh.isEmpty() || gear.isEmpty()) return false;
+        ItemStack enh = getEnhancementStack();
+        ItemStack gear = this.input.getItem(16);
+        if (previewInputs.stream().allMatch(ItemStack::isEmpty) || gear.isEmpty()) return false;
 
         if (RunicItemData.isExhausted(gear)) {
             player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.runic.exhausted"), true);
             return false;
         }
 
-        if (enh.is(ModItems.EXTRACTION_INSCRIPTION.get())) {
-            ItemStack extracted = createExtractionEtching(gear);
-            if (!extracted.isEmpty()) {
-                if (!player.getInventory().add(extracted)) {
-                    player.drop(extracted, false);
-                }
-            }
-        }
-
-        ItemStack applied = gear.copy();
+        ItemStack applied = outView.copy();
         applied.setCount(1);
-        applyRuneOnTake(applied, enh, true);
         stripPreviewDelta(applied);
         if (ItemStack.isSameItemSameComponents(gear, applied) && gear.getDamageValue() == applied.getDamageValue()) {
             return false;
         }
 
-        this.input.setItem(1, applied);
-        consumeEnhancement();
+        List<ItemStack> extracted = extractionOutputs.stream().map(ItemStack::copy).toList();
+        forging = true;
+        try {
+            this.input.setItem(16, applied);
+            consumeEnhancement();
+        } finally {
+            forging = false;
+        }
+        for (ItemStack drop : extracted) if (!player.getInventory().add(drop)) player.drop(drop, false);
+        capacityData.set(3, (capacityData.get(3) + 1) % 30000);
         playUseSound();
 
-        this.input.setChanged();
         updatePreview();
         return true;
     }
 
+    private boolean inputsMatchPreview() {
+        if (previewInputs.size() != 16) return false;
+        for (int i = 0; i < 16; i++) if (!ItemStack.matches(previewInputs.get(i), input.getItem(i))) return false;
+        return true;
+    }
+
     private void updatePreview() {
-        if (this.level.isClientSide) return;
-
-        ItemStack enh = input.getItem(0);
-        ItemStack gear = input.getItem(1);
-
-        // server owns preview generation
-        ItemStack out = computePreview(gear, enh);
+        if (this.level.isClientSide || forging) return;
+        ItemStack gear = getGearStack();
+        if (!purificationTargets(gear).contains(purificationTarget))
+            purificationTarget = purificationTargets(gear).stream().findFirst().orElse(null);
+        if (ItemStack.matches(previewGear, gear) && inputsMatchPreview()
+                && previewPurificationTarget == purificationTarget) return;
+        ItemStack out = gear.copy();
+        extractionOutputs.clear();
+        boolean any = false;
+        for (int i = 0; i < 16; i++) {
+            if (gear.isEmpty()) break;
+            ItemStack enhancement = input.getItem(i);
+            if (enhancement.isEmpty()) continue;
+            any = true;
+            activeInputSlot = i;
+            ItemStack extracted = enhancement.is(ModItems.EXTRACTION_INSCRIPTION.get())
+                    ? createExtractionEtching(out) : ItemStack.EMPTY;
+            ItemStack next = computePreview(out, enhancement);
+            if (next.isEmpty() || isPreviewInvalid(next)) {
+                out = createInvalidPreview(gear, "message.runic.batch_invalid");
+                break;
+            }
+            stripPreviewDelta(next);
+            out = next;
+            if (!extracted.isEmpty()) extractionOutputs.add(extracted);
+        }
+        activeInputSlot = 0;
+        if (!any || gear.isEmpty()) out = ItemStack.EMPTY;
+        if (!out.isEmpty() && !isPreviewInvalid(out)) {
+            if (net.revilodev.runic.runes.EnhancementCapacity.exceeds(out))
+                out = createInvalidPreview(gear, "message.runic.capacity_exceeded");
+            else {
+                writePreviewDelta(gear, out);
+                if (!RunicItemData.isExhausted(gear) && RunicItemData.isExhausted(out))
+                    addPreviewFeedback(out, "warning.runic.this_will_exhaust");
+            }
+            if (purificationTarget != null) {
+                CompoundTag tag = getRootCopy(out);
+                tag.putString("preview_purification_target", purificationTarget.id());
+                setRoot(out, tag);
+            }
+        }
+        previewGear = gear.copy();
+        previewInputs.clear();
+        for (int i = 0; i < 16; i++) previewInputs.add(input.getItem(i).copy());
+        previewPurificationTarget = purificationTarget;
+        capacityData.set(0, net.revilodev.runic.runes.EnhancementCapacity.enabled() ? 1 : 0);
+        ItemStack capacityItem = !out.isEmpty() && !isPreviewInvalid(out) ? out : gear;
+        capacityData.set(1, net.revilodev.runic.runes.EnhancementCapacity.used(capacityItem));
+        capacityData.set(2, net.revilodev.runic.runes.EnhancementCapacity.maximum(capacityItem));
         preview.setItem(0, out);
         broadcastChanges();
     }
 
     private void consumeEnhancement() {
-        ItemStack enh = input.getItem(0);
-        if (!enh.isEmpty()) {
-            enh.shrink(1);
-            if (enh.isEmpty()) input.setItem(0, ItemStack.EMPTY);
+        for (int i = 0; i < 16; i++) {
+            ItemStack stack = input.getItem(i);
+            if (!stack.isEmpty()) { stack.shrink(1); input.setItem(i, stack); }
         }
     }
 
@@ -308,7 +378,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (EnchantBlacklist.isStatBlacklisted(stat)) return false;
 
         RuneStats existing = RuneStats.get(target);
-        if (existing != null && existing.has(stat)) return false;
+        if (existing.has(stat) && stat.cap() > 0 && existing.get(stat) >= stat.cap()) return false;
 
         EquipmentSlot armorSlot = RunicItemTargets.armorSlot(target);
 
@@ -527,51 +597,51 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (enhancement.is(ModItems.REPAIR_INSCRIPTION.get())) {
             if (!canApplyRepair(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.EXPANSION_INSCRIPTION.get())) {
             if (!canApplyExpansion(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.NULLIFICATION_INSCRIPTION.get())) {
             if (!canApplyNullification(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.UPGRADE_INSCRIPTION.get())) {
             if (!canApplyUpgrade(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.REROLL_INSCRIPTION.get())) {
             if (!canApplyReroll(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.CURSED_INSCRIPTION.get())) {
             if (!canApplyCursed(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.WILD_INSCRIPTION.get())) {
             if (!canApplyWild(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.EXTRACTION_INSCRIPTION.get())) {
             if (!canApplyExtraction(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.RESONANCE_INSCRIPTION.get())) {
             if (!canApplyResonance(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.PURIFICATION_INSCRIPTION.get())) {
             if (!canApplyPurification(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.STABILIZATION_INSCRIPTION.get())) {
             if (!canApplyStabilization(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.TEMPERING_INSCRIPTION.get())) {
             if (!canApplyTempering(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.RELIC_SOCKET_INSCRIPTION.get())) {
             if (!canApplyRelicSocket(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else if (enhancement.is(ModItems.DISSONANT_INSCRIPTION.get())) {
             if (!canApplyDissonant(out)) return ItemStack.EMPTY;
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         } else {
             if (!isEnhancementItem(enhancement)) return ItemStack.EMPTY;
             if (MythicRuneRegistry.isMythicRune(enhancement)) {
                 if (effectiveRemaining(out) <= 0) return ItemStack.EMPTY;
-                applyRuneOnTake(out, enhancement, false);
+                applyRuneOnTake(out, enhancement, true);
                 boolean unchanged = ItemStack.isSameItemSameComponents(base, out) && base.getDamageValue() == out.getDamageValue();
                 if (unchanged) return ItemStack.EMPTY;
                 writePreviewDelta(base, out);
@@ -581,7 +651,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             if (synergyId != null) {
                 if (RunicItemData.hasSynergy(out, synergyId)) return ItemStack.EMPTY;
                 if (!SynergyRegistry.canApplyTo(out, synergyId)) return ItemStack.EMPTY;
-                applyRuneOnTake(out, enhancement, false);
+                applyRuneOnTake(out, enhancement, true);
                 boolean unchanged = ItemStack.isSameItemSameComponents(base, out) && base.getDamageValue() == out.getDamageValue();
                 if (unchanged) return ItemStack.EMPTY;
                 writePreviewDelta(base, out);
@@ -598,7 +668,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
             if (!statApplicable && !effectApplicable) return ItemStack.EMPTY;
 
-            applyRuneOnTake(out, enhancement, false);
+            applyRuneOnTake(out, enhancement, true);
         }
 
         boolean unchanged = ItemStack.isSameItemSameComponents(base, out) && base.getDamageValue() == out.getDamageValue();
@@ -660,6 +730,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         root.remove(PREVIEW_DELTA);
         root.remove(PREVIEW_INVALID);
+        root.remove("preview_purification_target");
 
         if (root.contains(ROOT, Tag.TAG_COMPOUND)) {
             CompoundTag runic = root.getCompound(ROOT);
@@ -1340,26 +1411,24 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         return true;
     }
 
+    public static List<GearAttribute> purificationTargets(ItemStack stack) {
+        return PURIFIABLE_ATTRIBUTES.stream().filter(attr -> GearAttributes.has(stack, attr)).toList();
+    }
+
+    public GearAttribute selectedPurificationTarget() {
+        String id = getRootCopy(getPreviewStack()).getString("preview_purification_target");
+        return PURIFIABLE_ATTRIBUTES.stream().filter(attr -> attr.id().equals(id)).findFirst().orElse(null);
+    }
+
     private GearAttribute removableNegativeAttribute(ItemStack stack) {
-        List<GearAttribute> removable = List.of(
-                GearAttribute.BRITTLE,
-                GearAttribute.FRACTURED,
-                GearAttribute.INSTABLE,
-                GearAttribute.CHAOTIC,
-                GearAttribute.CURSED,
-                GearAttribute.OVERFORGED
-        );
-        for (GearAttribute attr : removable) {
-            if (GearAttributes.has(stack, attr)) return attr;
-        }
-        return null;
+        List<GearAttribute> targets = purificationTargets(stack);
+        return targets.contains(purificationTarget) ? purificationTarget : targets.stream().findFirst().orElse(null);
     }
 
     private boolean applyPurification(ItemStack taken) {
         GearAttribute attr = removableNegativeAttribute(taken);
         if (attr == null) return false;
         GearAttributes.addLevel(taken, attr, -1);
-        GearAttributes.addLevel(taken, GearAttribute.BRITTLE, 1);
         if (taken.isDamageableItem() && this.level.random.nextDouble() < RunicConfig.purificationInscriptionDurabilityLossChance()) {
             reduceMaxDurabilityPercent(taken, RunicConfig.purificationInscriptionMaxDurabilityLossPercent());
         }
@@ -1446,7 +1515,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             removeEnhancement(taken, ref);
             if (replacement.getNamespace().equals(RunicMod.MOD_ID) && replacement.getPath().startsWith("stat/")) {
                 RuneStatType stat = RuneStatType.byId(replacement.getPath().substring("stat/".length()));
-                if (stat == null || !canApplyStatTo(taken, stat)) continue;
+                if (stat == null || RuneStats.get(taken).has(stat) || !canApplyStatTo(taken, stat)) continue;
                 EnumMap<RuneStatType, Float> map = new EnumMap<>(RuneStatType.class);
                 RuneStats current = RuneStats.get(taken);
                 if (current != null && !current.isEmpty()) map.putAll(current.view());
@@ -1792,7 +1861,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             boolean changedStats = false;
             if (rolled != null && !rolled.isEmpty()) {
                 for (Map.Entry<RuneStatType, Float> e : rolled.view().entrySet()) {
-                    if (e.getValue() != 0.0F && (base == null || !base.has(e.getKey()))) {
+                    if (e.getValue() != 0.0F) {
                         changedStats = true;
                         break;
                     }
@@ -1812,11 +1881,14 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                     float maxAdj = Math.max(0.0F, max - shift);
                     if (v > maxAdj) v = maxAdj;
 
-                    map.put(t, powerAdjusted(taken, v));
+                    map.put(t, powerAdjusted(taken, v) * net.revilodev.runic.stat.RuneStacking.multiplier(net.revilodev.runic.stat.RuneStacking.count(taken, t)));
                 }
 
                 RuneStats adjusted = map.isEmpty() ? RuneStats.empty() : new RuneStats(map);
+                java.util.Map<RuneStatType, Integer> previousStacks = new java.util.EnumMap<>(RuneStatType.class);
+                for (RuneStatType type : map.keySet()) previousStacks.put(type, net.revilodev.runic.stat.RuneStacking.count(taken, type));
                 RuneStats.set(taken, RuneStats.combine(base, adjusted));
+                previousStacks.forEach((type, count) -> net.revilodev.runic.stat.RuneStacking.increment(taken, type, count));
                 if (map.containsKey(RuneStatType.LEECHING_CHANCE)) {
                     setLeechingSource(taken, isEtching(enhancement));
                 }
@@ -2030,10 +2102,10 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (slot == null || !slot.hasItem()) return ItemStack.EMPTY;
 
         int enhIdx = 0;
-        int gearIdx = 1;
-        int previewIdx = 2;
+        int gearIdx = 16;
+        int previewIdx = 17;
 
-        int invStart = 3;
+        int invStart = 18;
         int invEnd = invStart + 36;
 
         ItemStack stack = slot.getItem();
@@ -2043,7 +2115,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (index >= invStart) {
             if (isEnhancementItem(stack) || isInscription(stack)) {
-                if (!this.moveItemStackTo(stack, enhIdx, enhIdx + 1, false)) return ItemStack.EMPTY;
+                if (!this.moveItemStackTo(stack, isInscription(stack) ? 8 : 0, isInscription(stack) ? 16 : 8, false)) return ItemStack.EMPTY;
             } else {
                 if (!this.moveItemStackTo(stack, gearIdx, gearIdx + 1, false)) return ItemStack.EMPTY;
             }

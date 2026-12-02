@@ -13,7 +13,7 @@ Inscriptions are one-use forging tools used in the Artisan's Workbench. Defaults
 | Wild Inscription | Replaces one enhancement with another of the same category, adds Chaotic, and adds 12 corruption. Synergy mutation is disabled by default. |
 | Extraction Inscription | Extracts one eligible enhancement, seals the gear, and adds 8 corruption. Synergy and mythic extraction are disabled by default. |
 | Resonance Inscription | Adds one Synergy Potential, adds Fractured, adds 6 corruption, and attempts an available synergy. |
-| Purification Inscription | Removes one negative attribute level, adds Brittle, adds 10 corruption, and has a 50% chance to reduce maximum durability by 10%. |
+| Purification Inscription | Removes one level of the negative attribute selected with the workbench's Cleanse button, adds 10 corruption, and has a 50% chance to reduce maximum durability by 10%. Does not inherently add Brittle; normal corruption consequences still apply. |
 | Stabilization Inscription | Removes one Unstable level, adds Brittle, and adds 5 corruption. |
 | Tempering Inscription | Adds one Reinforced level and 5 corruption. Each Reinforced level reduces durability loss by 10% by default. |
 | Relic Socket Inscription | Adds an empty relic socket, adds Brittle, and adds 10 corruption. |

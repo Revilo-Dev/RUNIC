@@ -18,6 +18,26 @@ base {
 // Mojang ships Java 21 for 1.21.1, so we target Java 21
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 
+// Gradle's org.gradle.jvmargs only configures the daemon. Forked Minecraft,
+// datagen, and test JVMs need the same trust settings when HTTPS is inspected
+// by a locally trusted proxy/antivirus. Leave normal JDK trust unchanged otherwise.
+def runicTlsProperties = [:]
+['javax.net.ssl.trustStore', 'javax.net.ssl.trustStorePassword',
+ 'javax.net.ssl.trustStoreType', 'javax.net.ssl.trustStoreProvider'].each { key ->
+    def value = System.getProperty(key)
+    if (value != null) runicTlsProperties[key] = value
+}
+
+tasks.withType(JavaExec).configureEach {
+    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } }
+            as org.gradle.process.CommandLineArgumentProvider)
+}
+
+tasks.withType(Test).configureEach {
+    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } }
+            as org.gradle.process.CommandLineArgumentProvider)
+}
+
 repositories {
     // Add additional repositories if needed
     maven { url = "https://maven.blamejared.com" }
@@ -25,6 +45,7 @@ repositories {
 
 runs {
     configureEach {
+        runicTlsProperties.each { key, value -> systemProperty key, value }
         systemProperty 'forge.logging.markers', 'REGISTRIES'
         systemProperty 'forge.logging.console.level', 'debug'
         modSource project.sourceSets.main
@@ -59,12 +80,18 @@ configurations {
 }
 
 dependencies {
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
     implementation "net.neoforged:neoforge:${neo_version}"
     compileOnly "org.spongepowered:mixin:0.8.5"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
     runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
     // other mod/library dependencies can go here
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
 }
 
 // Replace properties inside neoforge.mods.toml with gradle.properties values

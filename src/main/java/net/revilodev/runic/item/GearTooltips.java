@@ -36,8 +36,8 @@ public final class GearTooltips {
 
     private static final int ENCHANT_TOOLTIP_PREVIEW_LIMIT = 4;
     private static final String SYNERGY_ICON = "\u2605";
-    private static final char SLOT_FILLED = '\u2B24';
-    private static final char SLOT_EMPTY = '\u25EF';
+    public static final char SLOT_FILLED = '\u2B24';
+    public static final char SLOT_EMPTY = '\u25EF';
 
     public static boolean apply(ItemStack stack, List<Component> tooltip) {
         if (!isGear(stack)) return false;
@@ -52,7 +52,7 @@ public final class GearTooltips {
 
         RuneStats stats = RuneStats.get(stack);
         boolean hasRunicStats = stats != null && !stats.isEmpty();
-        List<Component> runicStats = hasRunicStats ? buildStatLines(stats, showDetails) : List.of();
+        List<Component> runicStats = hasRunicStats ? buildStatLines(stack, stats, showDetails) : List.of();
 
         List<Component> enchLines = buildEnchantmentLines(stack, showDetails);
         List<Component> synergyLines = buildSynergyLines(stack, showDetails);
@@ -214,7 +214,7 @@ public final class GearTooltips {
     }
 
 
-    private static List<Component> buildStatLines(RuneStats stats, boolean showDetails) {
+    private static List<Component> buildStatLines(ItemStack stack, RuneStats stats, boolean showDetails) {
         List<Component> out = new ArrayList<>();
 
         for (RuneStatType type : RuneStatType.values()) {
@@ -231,6 +231,10 @@ public final class GearTooltips {
 
             if (showDetails) {
                 String descKey = "tooltip.runic.stat_desc." + type.id();
+                int count = net.revilodev.runic.stat.RuneStacking.count(stack, type);
+                out.add(Component.literal(String.format(Locale.ROOT,
+                        "  %d rune(s); next contributes %.1f%% of its roll. Each uses a slot.",
+                        count, net.revilodev.runic.stat.RuneStacking.multiplier(count) * 100)).withStyle(ChatFormatting.GRAY));
                 if (I18n.exists(descKey)) {
                     out.add(Component.literal("  ")
                             .append(Component.translatable(descKey).withStyle(ChatFormatting.DARK_GRAY)));
@@ -367,7 +371,7 @@ public final class GearTooltips {
         return out;
     }
 
-    private static String synergyIcon(ResourceLocation id) {
+    public static String synergyIcon(ResourceLocation id) {
         return SynergyRegistry.JUGGERNAUT.equals(id) ? "\u26E8" : SYNERGY_ICON;
     }
 
@@ -482,7 +486,7 @@ public final class GearTooltips {
     }
 
 
-    private static String statDescription(RuneStatType type) {
+    public static String statDescription(RuneStatType type) {
         return switch (type) {
             case ATTACK_SPEED -> "Increases attack speed.";
             case ATTACK_DAMAGE -> "Increases attack damage.";

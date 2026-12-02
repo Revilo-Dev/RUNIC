@@ -91,6 +91,7 @@ public final class CombatHandler {
         amount = MythicRuneEffects.modifyOutgoingDamage(attacker, target, weapon, amount);
         amount = SynergyEffects.onIncomingWeaponDamage(attacker, target, weapon, source, amount);
         event.setAmount(amount);
+        SynergyEffects.applyCorrosionArmorPenetration(event, attacker, weapon);
     }
 
     @SubscribeEvent
