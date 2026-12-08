@@ -83,7 +83,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     };
 
     private final ResultContainer preview = new ResultContainer();
-    private final net.minecraft.world.inventory.SimpleContainerData capacityData = new net.minecraft.world.inventory.SimpleContainerData(4);
+    private final net.minecraft.world.inventory.SimpleContainerData capacityData = new net.minecraft.world.inventory.SimpleContainerData(5);
     private ItemStack previewGear = ItemStack.EMPTY;
     private final List<ItemStack> previewInputs = new ArrayList<>();
     private final List<ItemStack> extractionOutputs = new ArrayList<>();
@@ -160,6 +160,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     public ItemStack getGearStack() {
         return this.input.getItem(16);
     }
+    public boolean slotsOverflow() { return capacityData.get(4) != 0; }
     public boolean usesCapacity() { return capacityData.get(0) != 0; }
     public int capacityUsed() { return capacityData.get(1); }
     public int forgeRevision() { return capacityData.get(3); }
@@ -247,6 +248,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                 && previewPurificationTarget == purificationTarget) return;
         ItemStack out = gear.copy();
         extractionOutputs.clear();
+        capacityData.set(4, 0);
         boolean any = false;
         for (int i = 0; i < 16; i++) {
             if (gear.isEmpty()) break;
@@ -258,6 +260,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                     ? createExtractionEtching(out) : ItemStack.EMPTY;
             ItemStack next = computePreview(out, enhancement);
             if (next.isEmpty() || isPreviewInvalid(next)) {
+                if (isEnhancementItem(enhancement) && effectiveRemaining(out) <= 0) capacityData.set(4, 1);
                 out = createInvalidPreview(gear, "message.runic.batch_invalid");
                 break;
             }
@@ -1723,7 +1726,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (enhancement.is(ModItems.EXPANSION_INSCRIPTION.get())) {
             if (!canApplyExpansion(taken)) return;
-            if (!reduceMaxDurabilityPercent(taken, RunicConfig.expansionInscriptionMaxDurabilityLossPercent())) return;
+            GearAttributes.addLevel(taken, GearAttribute.BRITTLE, 1);
             applyExpansion(taken);
             addInscriptionCorruption(taken, RunicConfig.expansionInscriptionCorruption());
             updateGlintAfter(taken);

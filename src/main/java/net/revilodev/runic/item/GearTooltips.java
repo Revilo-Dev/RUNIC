@@ -46,6 +46,18 @@ public final class GearTooltips {
 
         RuneSlots.syncUsedToContents(stack);
         moveVanillaStatsToTop(tooltip);
+        // replace separate base and modifier lines with effective values
+        tooltip.removeIf(GearTooltips::isAttributeComponent);
+        int statIndex = Math.min(1, tooltip.size());
+        ItemStack prototype = new ItemStack(stack.getItem());
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        for (var attribute : FundamentalStats.attributes(stack)) {
+            double value = FundamentalStats.value(stack, attribute, player);
+            boolean changed = Math.abs(value - FundamentalStats.value(prototype, attribute, player)) > 0.0001;
+            tooltip.add(statIndex++, Component.translatable(attribute.value().getDescriptionId())
+                    .append(String.format(Locale.ROOT, ": %.2f", value))
+                    .withStyle(changed ? ChatFormatting.YELLOW : ChatFormatting.DARK_GREEN));
+        }
         stripAllEnchantmentLines(stack, tooltip);
 
         boolean showDetails = Screen.hasControlDown();
@@ -541,6 +553,14 @@ public final class GearTooltips {
             return tc.getKey();
         }
         return null;
+    }
+
+    private static boolean isAttributeComponent(Component component) {
+        String key = keyOf(component);
+        if (key != null && (key.startsWith("attribute.modifier.") || key.startsWith("attribute.name.")
+                || key.startsWith("item.modifiers."))) return true;
+        for (Component sibling : component.getSiblings()) if (isAttributeComponent(sibling)) return true;
+        return false;
     }
 
     private static boolean isAttributeHeader(Component c) {

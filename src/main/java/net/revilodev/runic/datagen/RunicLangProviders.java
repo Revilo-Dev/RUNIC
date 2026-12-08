@@ -151,7 +151,7 @@ public final class RunicLangProviders {
             // Inscription
             add("tooltip.runic.resonance_inscription", "Increases Synergy Potential by 1, but fractures the item and increases corruption.");
             add("tooltip.runic.repair_rune", "Reduces corruption at the cost of maximum durability.");
-            add("tooltip.runic.expansion_rune", "Adds an enhancement slot at the cost of durability and corruption.");
+            add("tooltip.runic.expansion_rune", "Adds an enhancement slot, one Brittle level, and corruption.");
             add("tooltip.runic.nullification_rune", "Removes enhancements, but damages the item's capacity and increases corruption.");
             add("tooltip.runic.upgrade_rune", "Pushes a stat enhancement higher, increasing corruption and marking the item as Overforged.");
             add("tooltip.runic.reroll_inscription", "Rerolls a stat enhancement. Better outcomes may destabilize the item.");

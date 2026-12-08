@@ -23,6 +23,10 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
     private ForgeButton forge;
     private Button cleanse;
     private int scroll;
+    private boolean draggingScroll;
+    private double scrollGrab;
+    private int hoveredRow = -1;
+    private long hoverStarted;
     private final List<ItemStack> forgingItems = new ArrayList<>();
     private int observedForgeRevision;
     private long pendingForgeAt, animationStarted;
@@ -89,7 +93,8 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                 gg.fill(sx + 1, sy + 1, sx + 17, sy + 17, 0xff8b8b8b);
             }
         }
-        gg.fill(leftPos + 185, topPos + 120, leftPos + 277, topPos + 129, 0xffc6c6c6);
+        // reuse the plain lower margin instead of a score backdrop
+        gg.blit(TEX, leftPos + 185, topPos + 114, 185, 132, 86, 15, 280, 166);
         for (int i = 8; i < 16; i++) if (!menu.getSlot(i).hasItem())
             icon(gg, "inscription-icon", leftPos + 117 + i % 2 * 18, topPos + 10 + (i - 8) / 2 * 18, 16);
         // The gear slot has no equipment placeholder, and is shifted by one pixel.
@@ -102,7 +107,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             icon(gg, "rune-icon", leftPos + 27 + i % 2 * 18, topPos + 10 + i / 2 * 18, 16);
         // Keep the black stats field strictly within x=185..271, above the scores.
         gg.fill(leftPos + 271, topPos + 7, leftPos + 277, topPos + 129, 0xffc6c6c6);
-        gg.fill(leftPos + 184, topPos + 114, leftPos + 277, topPos + 166, 0xffc6c6c6);
+        // Score area uses the unadorned texture; no score backdrop is drawn.
     }
     
     private void small(GuiGraphics gg, Component text, int x, int y, int color, boolean shadow) {
@@ -113,17 +118,15 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         List<Row> rows = new ArrayList<>(); ItemStack base = menu.getGearStack();
         rows.add(heading("Base stats"));
         var prototype = new ItemStack(item.getItem());
-        var seen = new HashSet<net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute>>();
-        for (var e : item.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers()) {
-            if (!e.slot().test(net.minecraft.world.entity.EquipmentSlot.MAINHAND) || !seen.add(e.attribute())) continue;
-            double playerBase = minecraft.player == null ? 0 : minecraft.player.getAttributeBaseValue(e.attribute());
-            double original = attributeValue(prototype, e.attribute(), playerBase);
-            double effective = attributeValue(item, e.attribute(), playerBase);
+        for (var attribute : net.revilodev.runic.item.FundamentalStats.attributes(item)) {
+            double original = net.revilodev.runic.item.FundamentalStats.value(prototype, attribute, minecraft.player);
+            double effective = net.revilodev.runic.item.FundamentalStats.value(item, attribute, minecraft.player);
             boolean changed = Math.abs(original - effective) > 0.0001;
             Component detail = Component.literal(String.format(Locale.ROOT, "Base %.2f", original));
             if (changed) detail = detail.copy().append(String.format(Locale.ROOT, " %+.1f%% = %.2f", original == 0 ? 0 : (effective / original - 1) * 100, effective));
-            rows.add(new Row(Component.translatable(e.attribute().value().getDescriptionId()).append(String.format(Locale.ROOT, ": %.2f", effective)), changed ? 0xffdd55 : 0xdddddd, detail));
+            rows.add(new Row(Component.translatable(attribute.value().getDescriptionId()).append(String.format(Locale.ROOT, ": %.2f", effective)), changed ? 0xffdd55 : 0xdddddd, detail));
         }
+        if (item.isDamageableItem()) rows.add(new Row(Component.literal("Durability: " + (item.getMaxDamage() - item.getDamageValue()) + "/" + item.getMaxDamage()), item.getMaxDamage() != prototype.getMaxDamage() ? 0xffdd55 : 0xdddddd, Component.literal("Base maximum " + prototype.getMaxDamage() + "; effective maximum " + item.getMaxDamage())));
         rows.add(heading("Stat enchants"));
         var possible = SynergyRegistry.possibleSynergies(item);
         for (var entry : RuneStats.get(item).view().entrySet()) {
@@ -175,7 +178,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             int count = Math.min(cap, 20), width = font.width(String.valueOf(net.revilodev.runic.item.GearTooltips.SLOT_EMPTY));
             int slotsX = x + (86 - Math.round((count + (synergy ? 1 : 0)) * width * SCALE)) / 2;
             for (int i = 0; i < count; i++) {
-                int color = i >= oldCap || i >= used && i < oldUsed ? 0x55ff77 : i >= oldUsed && i < used ? 0xff5555 : 0xffffff;
+                int color = menu.slotsOverflow() ? 0xff5555 : i >= oldCap || i >= used && i < oldUsed ? 0x55ff77 : i >= oldUsed && i < used ? 0x888888 : 0xffffff;
                 small(gg, Component.literal(String.valueOf(i < used ? net.revilodev.runic.item.GearTooltips.SLOT_FILLED : net.revilodev.runic.item.GearTooltips.SLOT_EMPTY)), slotsX + Math.round(i * width * SCALE), y, color, false);
             }
             if (synergy) small(gg, Component.literal(String.valueOf(net.revilodev.runic.item.GearTooltips.SLOT_FILLED)), slotsX + Math.round(count * width * SCALE), y, 0xffcc33, false);
@@ -193,27 +196,33 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             double rowY = topPos + start - scroll;
             gg.enableScissor(x, topPos + start - 1, leftPos + 271, topPos + 114);
             int totalHeight = 0;
+            int hitRow = -1;
+            int stripe = 0;
             for (int i = 0; i < rows.size(); i++) {
                 Row row = rows.get(i);
-                var description = font.split(row.tooltip(), 126);
+                if (row.heading()) stripe = 0;
+                int rowAlpha = stripe % 2 == 0 ? 13 : 26;
+                if (!row.heading()) stripe++;
+                var description = font.split(row.tooltip(), 118);
                 double old = expansion.getOrDefault(i, 0.0);
-                boolean over = !row.heading() && mouseX >= x && mouseX < leftPos + 271 && mouseY >= Math.max(topPos + start, rowY) && mouseY < Math.min(topPos + 114, rowY + 9 + old);
-                double targetHeight = over ? description.size() * 7 + 3 : 0;
+                boolean over = !row.heading() && mouseX >= x && mouseX < leftPos + 267 && !draggingScroll && mouseY >= Math.max(topPos + start, rowY) && mouseY < Math.min(topPos + 114, rowY + 9 + old);
+                if (over) hitRow = i;
+                double targetHeight = over && hoveredRow == i && System.currentTimeMillis() - hoverStarted >= 1000 ? description.size() * 7 + 3 : 0;
                 double expanded = old + (targetHeight - old) * blend;
                 if (Math.abs(expanded - targetHeight) < 0.2) expanded = targetHeight;
                 expansion.put(i, expanded);
                 int ry = (int) rowY, height = 9 + (int) Math.ceil(expanded);
                 if (ry + height >= topPos + start && ry < topPos + 114) {
-                    int drawY = ry - (over ? 1 : 0);
+                    int drawY = ry;
                     if (!row.heading()) {
-                        int alpha = (i % 2 == 1 ? 26 : 0) + (over ? 26 : 0);
-                        if (over) gg.fill(x + 1, drawY + 2, leftPos + 271, drawY + height + 2, 0x66000000);
-                        gg.fill(x, drawY, leftPos + 271, drawY + height, alpha << 24 | 0xffffff);
+                        int alpha = rowAlpha;
+
+                        gg.fill(x, drawY, leftPos + 267, drawY + height, alpha << 24 | 0xffffff);
                     }
                     int textX = x + 2;
                     if (row.icon() != null) { icon(gg, row.icon(), textX, drawY, 7); textX += 9; }
                     gg.pose().pushPose(); gg.pose().translate(textX, drawY + 1, 0); gg.pose().scale(SCALE, SCALE, 1);
-                    var nameLines = font.split(row.text(), (int) ((leftPos + 269 - textX) / SCALE));
+                    var nameLines = font.split(row.text(), (int) ((leftPos + 265 - textX) / SCALE));
                     if (!nameLines.isEmpty()) gg.drawString(font, nameLines.getFirst(), 0, 0, row.color(), over);
                     gg.pose().popPose();
                     if (expanded > 0 && drawY + 9 < topPos + 114) {
@@ -228,15 +237,18 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                 rowY += height; totalHeight += height;
             }
             gg.disableScissor(); contentHeight = totalHeight;
+            if (hitRow != hoveredRow) { hoveredRow = hitRow; hoverStarted = System.currentTimeMillis(); }
             scroll = Math.clamp(scroll, 0, Math.max(0, totalHeight - viewport));
+            drawScrollbar(gg);
             double[] targets = {Math.clamp(attributeValue(item, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE, 1) * 5, 0, 100), Math.clamp(RuneStats.get(item).get(RuneStatType.POWER) + RuneStats.get(item).get(RuneStatType.ABILITY_POWER), 0, 100), Math.clamp(attributeValue(item, net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_SPEED, 4) * 25, 0, 100)};
             String[] icons = {Component.translatable("tooltip.runic.stat.attack_damage").getString().split(" ")[0], Component.translatable("tooltip.runic.stat.power").getString().split(" ")[0], Component.translatable("tooltip.runic.stat.attack_speed").getString().split(" ")[0]}; String[] labels = {"Damage", "Power", "Speed"};
+            int[] scoreColors = {0xff5555, 0xbb77ff, 0x5599ff};
             for (int i = 0; i < 3; i++) {
                 scores[i] += (targets[i] - scores[i]) * blend;
                 int cx = x + i * 29 + 14;
-                centered(gg, Component.literal(icons[i]), cx, topPos + 120, 1.4F, 0xffcc66);
-                centered(gg, Component.literal(labels[i]), cx, topPos + 137, 0.8F, 0xffcc66);
-                centered(gg, Component.literal(String.format(Locale.ROOT, "%.1f", scores[i])), cx, topPos + 149, 0.9F, 0xffffff);
+                centered(gg, Component.literal(icons[i]), cx, topPos + 120, 1.4F, scoreColors[i]);
+                centered(gg, Component.literal(labels[i]), cx, topPos + 137, 0.8F, scoreColors[i]);
+                centered(gg, Component.literal(String.format(Locale.ROOT, "%.1f", scores[i])), cx, topPos + 149, 0.9F, scoreColors[i]);
             }
 
         }
@@ -283,21 +295,42 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         }
         gg.pose().popPose();
     }
+    private int viewportTop() { return topPos + (menu.usesCapacity() ? 43 : 35); }
+    private int viewportHeight() { return topPos + 114 - viewportTop(); }
+    private int maximumScroll() { return Math.max(0, contentHeight - viewportHeight()); }
+    private int thumbHeight() { return Math.min(viewportHeight(), Math.max(12, viewportHeight() * viewportHeight() / Math.max(1, contentHeight))); }
+    private int thumbTop() { return viewportTop() + (maximumScroll() == 0 ? 0 : scroll * (viewportHeight() - thumbHeight()) / maximumScroll()); }
+    private void drawScrollbar(GuiGraphics gg) {
+        if (maximumScroll() == 0) return;
+        gg.fill(leftPos + 268, viewportTop(), leftPos + 271, topPos + 114, 0x66333333);
+        gg.fill(leftPos + 268, thumbTop(), leftPos + 271, thumbTop() + thumbHeight(), draggingScroll ? 0xffdddddd : 0xff999999);
+    }
+    private void dragScrollbar(double y) {
+        int travel = viewportHeight() - thumbHeight();
+        scroll = travel <= 0 ? 0 : (int) Math.round(Math.clamp((y - viewportTop() - scrollGrab) / travel, 0, 1) * maximumScroll());
+        hoveredRow = -1; hoverStarted = System.currentTimeMillis();
+    }
+    @Override public boolean mouseClicked(double x, double y, int button) {
+        if (button == 0 && x >= leftPos + 267 && x < leftPos + 272 && y >= viewportTop() && y < topPos + 114 && maximumScroll() > 0) {
+            scrollGrab = y >= thumbTop() && y < thumbTop() + thumbHeight() ? y - thumbTop() : thumbHeight() / 2.0;
+            draggingScroll = true; dragScrollbar(y); return true;
+        }
+        return super.mouseClicked(x, y, button);
+    }
+    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (draggingScroll && button == 0) { dragScrollbar(y); return true; }
+        return super.mouseDragged(x, y, button, dx, dy);
+    }
+    @Override public boolean mouseReleased(double x, double y, int button) {
+        if (button == 0 && draggingScroll) { draggingScroll = false; return true; }
+        return super.mouseReleased(x, y, button);
+    }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
-        if (x >= leftPos + 185 && x < leftPos + 271 && y >= topPos + 35 && y < topPos + 114) { scroll = Math.clamp(scroll - (int) Math.signum(vertical) * 12, 0, Math.max(0, contentHeight - 70)); return true; }
+        if (x >= leftPos + 185 && x < leftPos + 271 && y >= topPos + 35 && y < topPos + 114) { scroll = Math.clamp(scroll - (int) Math.round(vertical * 12), 0, maximumScroll()); hoveredRow = -1; hoverStarted = System.currentTimeMillis(); return true; }
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
     @Override protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) { }
     private static double attributeValue(ItemStack item, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double base) {
-        var modifiers = item.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY).modifiers();
-        double add = 0, multiplyBase = 0, multiplyTotal = 1;
-        for (var entry : modifiers) if (entry.attribute().equals(attribute) && entry.slot().test(net.minecraft.world.entity.EquipmentSlot.MAINHAND)) {
-            switch (entry.modifier().operation()) {
-                case ADD_VALUE -> add += entry.modifier().amount();
-                case ADD_MULTIPLIED_BASE -> multiplyBase += entry.modifier().amount();
-                case ADD_MULTIPLIED_TOTAL -> multiplyTotal *= 1 + entry.modifier().amount();
-            }
-        }
-        return (base + add) * (1 + multiplyBase) * multiplyTotal;
+        return net.revilodev.runic.item.FundamentalStats.value(item, attribute, net.minecraft.client.Minecraft.getInstance().player);
     }
 }

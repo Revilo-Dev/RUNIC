@@ -136,7 +136,7 @@
   "tooltip.runic.efficiency": "Increases mining speed",
   "tooltip.runic.enhancement_slots": "%s / %s",
   "tooltip.runic.enhancements_header": "Enhancements",
-  "tooltip.runic.expansion_rune": "Adds an enhancement slot at the cost of durability and corruption.",
+  "tooltip.runic.expansion_rune": "Adds an enhancement slot, one Brittle level, and corruption.",
   "tooltip.runic.extraction_inscription": "Extracts one enhancement, sealing the item and increasing corruption.",
   "tooltip.runic.feather_falling": "Reduces fall damage",
   "tooltip.runic.fire_aspect": "Sets targets alight on hit",
