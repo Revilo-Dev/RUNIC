@@ -19,6 +19,10 @@
 /gradlew
 /gradlew.bat
 /settings.gradle
+!/gradlew
+!/gradlew.bat
+!/gradle/
+!/gradle/wrapper/
 
 # non-Boundless assets
 /src/main/resources/assets/*/

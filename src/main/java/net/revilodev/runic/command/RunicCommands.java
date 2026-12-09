@@ -171,7 +171,7 @@ public final class RunicCommands {
         int changed = 0;
         for (Entity entity : targets) {
             ItemStack stack = held(entity);
-            if (RunicCommandHelper.applyStat(stack, type, amount)) {
+            if (RunicCommandHelper.applyStat(stack, type, amount, source.registryAccess())) {
                 changed++;
             }
         }
@@ -187,7 +187,7 @@ public final class RunicCommands {
         int changed = 0;
         for (Entity entity : targets) {
             ItemStack stack = held(entity);
-            if (RunicCommandHelper.applyEffect(stack, enchantment, level)) {
+            if (RunicCommandHelper.applyEffect(stack, enchantment, level, source.registryAccess())) {
                 changed++;
             }
         }

@@ -110,4 +110,18 @@ public final class RunicEffectEnchantments {
         // client copy from server sync
         loadedEffects = new HashSet<>(ids);
     }
+
+    public static void register(ResourceLocation id) {
+        if (id == null) return;
+        Set<ResourceLocation> next = new HashSet<>(loadedEffects);
+        next.add(id);
+        loadedEffects = next;
+    }
+
+    public static void unregister(ResourceLocation id) {
+        if (id == null) return;
+        Set<ResourceLocation> next = new HashSet<>(loadedEffects);
+        next.remove(id);
+        loadedEffects = next;
+    }
 }

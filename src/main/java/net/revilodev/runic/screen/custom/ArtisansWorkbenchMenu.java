@@ -23,7 +23,6 @@ import net.minecraft.world.inventory.ContainerLevelAccess;
 import net.minecraft.world.inventory.ResultContainer;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -64,10 +63,6 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             GearAttribute.CHAOTIC, GearAttribute.CURSED, GearAttribute.OVERFORGED);
 
     // preview flags live on the output stack
-    private static final String ROOT = "runic";
-    private static final String PREVIEW_DELTA = "preview_delta";
-    private static final String PREVIEW_INVALID = "preview_invalid";
-    private static final String LEECHING_FROM_ETCHING = "leeching_from_etching";
     private static final int MAX_ATTR_LEVEL = 10;
 
     private final ContainerLevelAccess access;
@@ -279,9 +274,9 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                     addPreviewFeedback(out, "warning.runic.this_will_exhaust");
             }
             if (purificationTarget != null) {
-                CompoundTag tag = getRootCopy(out);
+                CompoundTag tag = getPreviewDelta(out);
                 tag.putString("preview_purification_target", purificationTarget.id());
-                setRoot(out, tag);
+                setPreviewDelta(out, tag);
             }
         }
         previewGear = gear.copy();
@@ -718,31 +713,8 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         return out;
     }
 
-    private static CompoundTag getRootCopy(ItemStack stack) {
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        return cd.copyTag();
-    }
-
-    private static void setRoot(ItemStack stack, CompoundTag root) {
-        if (root == null || root.isEmpty()) stack.remove(DataComponents.CUSTOM_DATA);
-        else stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-    }
-
     private static void stripPreviewDelta(ItemStack stack) {
-        CompoundTag root = getRootCopy(stack);
-
-        root.remove(PREVIEW_DELTA);
-        root.remove(PREVIEW_INVALID);
-        root.remove("preview_purification_target");
-
-        if (root.contains(ROOT, Tag.TAG_COMPOUND)) {
-            CompoundTag runic = root.getCompound(ROOT);
-            runic.remove(PREVIEW_DELTA);
-            if (runic.isEmpty()) root.remove(ROOT);
-            else root.put(ROOT, runic);
-        }
-
-        setRoot(stack, root);
+        stack.remove(ModDataComponents.RUNIC_PREVIEW.get());
     }
 
     private boolean applyRelic(ItemStack target, ResourceLocation relicId) {
@@ -763,63 +735,41 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         CompoundTag delta = new CompoundTag();
         delta.putString("failure_key", failureKey);
 
-        CompoundTag root = getRootCopy(preview);
-        root.put(PREVIEW_DELTA, delta);
-        root.putBoolean(PREVIEW_INVALID, true);
-
-        CompoundTag runic = root.contains(ROOT, Tag.TAG_COMPOUND) ? root.getCompound(ROOT) : new CompoundTag();
-        runic.put(PREVIEW_DELTA, delta);
-        root.put(ROOT, runic);
-        setRoot(preview, root);
+        setPreviewDelta(preview, delta);
         return preview;
     }
 
     private void addPreviewFeedback(ItemStack preview, String warningKey) {
-        CompoundTag root = getRootCopy(preview);
-        CompoundTag delta = root.contains(PREVIEW_DELTA, Tag.TAG_COMPOUND) ? root.getCompound(PREVIEW_DELTA) : new CompoundTag();
+        CompoundTag delta = getPreviewDelta(preview);
         delta.putString("warning_key", warningKey);
-        root.put(PREVIEW_DELTA, delta);
-
-        CompoundTag runic = root.contains(ROOT, Tag.TAG_COMPOUND) ? root.getCompound(ROOT) : new CompoundTag();
-        runic.put(PREVIEW_DELTA, delta);
-        root.put(ROOT, runic);
-        setRoot(preview, root);
+        setPreviewDelta(preview, delta);
     }
 
     private boolean isPreviewInvalid(ItemStack preview) {
-        return getRootCopy(preview).getBoolean(PREVIEW_INVALID);
+        return getPreviewDelta(preview).contains("failure_key", Tag.TAG_STRING);
     }
 
     private String getPreviewFailureKey(ItemStack preview) {
-        CompoundTag root = getRootCopy(preview);
-        if (!root.contains(PREVIEW_DELTA, Tag.TAG_COMPOUND)) {
-            return null;
-        }
-        CompoundTag delta = root.getCompound(PREVIEW_DELTA);
+        CompoundTag delta = getPreviewDelta(preview);
         return delta.contains("failure_key", Tag.TAG_STRING) ? delta.getString("failure_key") : null;
     }
 
     private static void setLeechingSource(ItemStack stack, boolean fromEtching) {
-        CompoundTag root = getRootCopy(stack);
-        CompoundTag runic = root.contains(ROOT, Tag.TAG_COMPOUND) ? root.getCompound(ROOT) : new CompoundTag();
-        runic.putBoolean(LEECHING_FROM_ETCHING, fromEtching);
-        root.put(ROOT, runic);
-        setRoot(stack, root);
+        stack.set(ModDataComponents.LEECHING_FROM_ETCHING.get(), fromEtching);
     }
 
     private static void clearLeechingSource(ItemStack stack) {
-        CompoundTag root = getRootCopy(stack);
-        if (!root.contains(ROOT, Tag.TAG_COMPOUND)) {
-            return;
-        }
-        CompoundTag runic = root.getCompound(ROOT);
-        runic.remove(LEECHING_FROM_ETCHING);
-        if (runic.isEmpty()) {
-            root.remove(ROOT);
-        } else {
-            root.put(ROOT, runic);
-        }
-        setRoot(stack, root);
+        stack.remove(ModDataComponents.LEECHING_FROM_ETCHING.get());
+    }
+
+    private static CompoundTag getPreviewDelta(ItemStack stack) {
+        CompoundTag delta = stack.get(ModDataComponents.RUNIC_PREVIEW.get());
+        return delta == null ? new CompoundTag() : delta.copy();
+    }
+
+    private static void setPreviewDelta(ItemStack stack, CompoundTag delta) {
+        if (delta == null || delta.isEmpty()) stack.remove(ModDataComponents.RUNIC_PREVIEW.get());
+        else stack.set(ModDataComponents.RUNIC_PREVIEW.get(), delta.copy());
     }
 
     private void writePreviewDelta(ItemStack base, ItemStack out) {
@@ -924,15 +874,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (delta.isEmpty()) return;
 
-        CompoundTag root = getRootCopy(out);
-
-        root.put(PREVIEW_DELTA, delta);
-
-        CompoundTag runic = root.contains(ROOT, Tag.TAG_COMPOUND) ? root.getCompound(ROOT) : new CompoundTag();
-        runic.put(PREVIEW_DELTA, delta);
-        root.put(ROOT, runic);
-
-        setRoot(out, root);
+        setPreviewDelta(out, delta);
     }
 
     private CompoundTag computeItemStatsDelta(ItemStack base, ItemStack out) {
@@ -1419,7 +1361,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     public GearAttribute selectedPurificationTarget() {
-        String id = getRootCopy(getPreviewStack()).getString("preview_purification_target");
+        String id = getPreviewDelta(getPreviewStack()).getString("preview_purification_target");
         return PURIFIABLE_ATTRIBUTES.stream().filter(attr -> attr.id().equals(id)).findFirst().orElse(null);
     }
 

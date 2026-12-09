@@ -129,7 +129,7 @@ public class RuneItem extends Item implements RarityTintedItemName {
 
         // rarity weights drive the roll
         for (int i = 0; i < all.length; i++) {
-            int w = EnhancementRarities.getStat(all[i].id()).weight();
+            int w = EnhancementRarities.weight(EnhancementRarities.getStat(all[i].id()));
             weights[i] = Math.max(0, w);
             total += weights[i];
         }
@@ -164,15 +164,17 @@ public class RuneItem extends Item implements RarityTintedItemName {
         ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
         ItemEnchantments direct = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
 
-        // books use stored enchants and finished runes use direct enchants
-        ItemEnchantments enchants = !stored.isEmpty() ? stored : direct;
-
-        if (enchants.isEmpty()) {
+        if (stored.isEmpty() && direct.isEmpty()) {
             return null;
         }
 
         List<Holder<Enchantment>> effects = new ArrayList<>();
-        for (Holder<Enchantment> h : enchants.keySet()) {
+        for (Holder<Enchantment> h : stored.keySet()) {
+            if (isEffectEnchantment(h)) {
+                effects.add(h);
+            }
+        }
+        for (Holder<Enchantment> h : direct.keySet()) {
             if (isEffectEnchantment(h)) {
                 effects.add(h);
             }
@@ -182,7 +184,7 @@ public class RuneItem extends Item implements RarityTintedItemName {
             return effects.get(0);
         }
 
-        return enchants.keySet().iterator().next();
+        return !stored.isEmpty() ? stored.keySet().iterator().next() : direct.keySet().iterator().next();
     }
 
     public static ItemStack createMythicRune(ResourceLocation id) {

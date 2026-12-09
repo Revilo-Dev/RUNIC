@@ -2,17 +2,21 @@ package net.revilodev.runic.command;
 
 import it.unimi.dsi.fastutil.objects.Object2IntMap;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.*;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.revilodev.runic.RunicConfig;
+import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.api.RunicUpgrade;
+import net.revilodev.runic.api.RunicUpgradePreview;
+import net.revilodev.runic.api.RunicUpgradeService;
 import net.revilodev.runic.event.EnchantBlacklist;
 import net.revilodev.runic.gear.GearAttribute;
 import net.revilodev.runic.gear.GearAttributes;
@@ -33,38 +37,26 @@ import java.util.List;
 import java.util.Map;
 
 public final class RunicCommandHelper {
-    private static final String ROOT = "runic";
-    private static final String CURSED_APPLIED = "cursed_applied";
-    private static final String GEAR_ATTRIBUTES = "gear_attributes";
-    private static final String PREVIEW_DELTA = "preview_delta";
-    private static final String LEECHING_FROM_ETCHING = "leeching_from_etching";
     private static final int MAX_ATTR_LEVEL = 10;
     private static final RandomSource RNG = RandomSource.create();
 
     private RunicCommandHelper() {}
 
-    public static boolean applyStat(ItemStack stack, RuneStatType type, float amount) {
+    public static boolean applyStat(ItemStack stack, RuneStatType type, float amount, HolderLookup.Provider registries) {
         if (stack.isEmpty() || type == null || amount == 0.0F || EnchantBlacklist.isStatBlacklisted(type) || !canApplyStatTo(stack, type)) {
             return false;
         }
 
-        RuneStats current = RuneStats.get(stack);
-        RuneStats updated = RuneStats.combine(current, RuneStats.single(type, amount), false);
-        if (statsEqual(current, updated)) {
-            return false;
-        }
-
-        RuneStats.set(stack, updated);
-        if (type == RuneStatType.LEECHING_CHANCE) {
-            setLeechingSource(stack, false);
-        }
+        RunicUpgradePreview result = RunicUpgradeService.apply(stack,
+                new RunicUpgrade(RunicMod.id("stat"), java.util.Optional.of(RunicMod.id(type.id())), amount, 1),
+                registries, RNG);
+        if (!result.allowed()) return false;
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        RuneSlots.syncUsedToContents(stack);
         return true;
     }
 
 
-    public static boolean applyEffect(ItemStack stack, Holder<Enchantment> enchantment, int level) {
+    public static boolean applyEffect(ItemStack stack, Holder<Enchantment> enchantment, int level, HolderLookup.Provider registries) {
         if (stack.isEmpty() || enchantment == null || !RuneItem.isEffectEnchantment(enchantment)
                 || EnchantBlacklist.isBlacklisted(enchantment)) {
             return false;
@@ -75,24 +67,13 @@ public final class RunicCommandHelper {
             return false;
         }
 
-        ItemEnchantments current = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        ItemEnchantments.Mutable mutable = new ItemEnchantments.Mutable(current);
-        int existing = mutable.getLevel(enchantment);
-        if (existing == desired) {
-            return false;
-        }
-
-        if (existing == 0) {
-            List<Holder<Enchantment>> incompatibleCheck = new ArrayList<>(mutable.keySet());
-            if (!EnchantmentHelper.isEnchantmentCompatible(incompatibleCheck, enchantment)) {
-                return false;
-            }
-        }
-
-        mutable.set(enchantment, desired);
-        stack.set(DataComponents.ENCHANTMENTS, mutable.toImmutable());
+        ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+        if (id == null) return false;
+        RunicUpgradePreview result = RunicUpgradeService.apply(stack,
+                new RunicUpgrade(RunicMod.id("effect"), java.util.Optional.of(id), 0.0F, desired),
+                registries, RNG);
+        if (!result.allowed()) return false;
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
-        RuneSlots.syncUsedToContents(stack);
         return true;
     }
 
@@ -146,22 +127,11 @@ public final class RunicCommandHelper {
             changed = true;
         }
 
-        CompoundTag root = getRootCopy(stack);
-        if (root.contains(ROOT, Tag.TAG_COMPOUND)) {
-            CompoundTag runic = root.getCompound(ROOT);
-            runic.remove(LEECHING_FROM_ETCHING);
-            runic.remove(CURSED_APPLIED);
-            runic.remove(PREVIEW_DELTA);
-            runic.remove(GEAR_ATTRIBUTES);
-            if (runic.isEmpty()) {
-                root.remove(ROOT);
-            } else {
-                root.put(ROOT, runic);
-            }
-            changed = true;
-        }
-        root.remove(PREVIEW_DELTA);
-        setRoot(stack, root);
+        stack.remove(ModDataComponents.LEECHING_FROM_ETCHING.get());
+        stack.remove(ModDataComponents.CURSED_APPLIED_LEVEL.get());
+        stack.remove(ModDataComponents.GEAR_ATTRIBUTES.get());
+        stack.remove(ModDataComponents.RUNIC_PREVIEW.get());
+        changed = true;
 
         if (stack.has(ModDataComponents.RUNE_SLOTS_USED.get())) {
             stack.set(ModDataComponents.RUNE_SLOTS_USED.get(), 0);
@@ -605,44 +575,11 @@ public final class RunicCommandHelper {
         }
     }
 
-    private static boolean statsEqual(RuneStats left, RuneStats right) {
-        return left.view().equals(right.view());
-    }
-
-    private static CompoundTag getRootCopy(ItemStack stack) {
-        CustomData customData = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag root = customData.copyTag();
-        return root == null ? new CompoundTag() : root;
-    }
-
-    private static void setRoot(ItemStack stack, CompoundTag root) {
-        if (root == null || root.isEmpty()) {
-            stack.remove(DataComponents.CUSTOM_DATA);
-        } else {
-            stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
-        }
-    }
-
     private static void setLeechingSource(ItemStack stack, boolean fromEtching) {
-        CompoundTag root = getRootCopy(stack);
-        CompoundTag runic = root.contains(ROOT, Tag.TAG_COMPOUND) ? root.getCompound(ROOT) : new CompoundTag();
-        runic.putBoolean(LEECHING_FROM_ETCHING, fromEtching);
-        root.put(ROOT, runic);
-        setRoot(stack, root);
+        stack.set(ModDataComponents.LEECHING_FROM_ETCHING.get(), fromEtching);
     }
 
     private static void clearLeechingSource(ItemStack stack) {
-        CompoundTag root = getRootCopy(stack);
-        if (!root.contains(ROOT, Tag.TAG_COMPOUND)) {
-            return;
-        }
-        CompoundTag runic = root.getCompound(ROOT);
-        runic.remove(LEECHING_FROM_ETCHING);
-        if (runic.isEmpty()) {
-            root.remove(ROOT);
-        } else {
-            root.put(ROOT, runic);
-        }
-        setRoot(stack, root);
+        stack.remove(ModDataComponents.LEECHING_FROM_ETCHING.get());
     }
 }

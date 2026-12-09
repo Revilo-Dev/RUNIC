@@ -3,10 +3,11 @@ package net.revilodev.runic.client;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.LivingEntity;
@@ -17,6 +18,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
+import net.neoforged.neoforge.client.model.data.ModelData;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.effect.ModMobEffects;
 import net.revilodev.runic.synergy.SynergyEffects;
@@ -25,8 +27,6 @@ import net.revilodev.runic.synergy.SynergyEffects;
 public final class FrozenClientEffects {
     private static final ResourceLocation SNOW_OUTLINE =
             ResourceLocation.withDefaultNamespace("textures/misc/powder_snow_outline.png");
-    private static final ResourceLocation ICE_TEX =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/renderlayer/ice.png");
 
     private FrozenClientEffects() {}
 
@@ -75,42 +75,29 @@ public final class FrozenClientEffects {
     }
 
     @SubscribeEvent
-    public static <T extends LivingEntity, M extends EntityModel<T>> void onLivingPost(RenderLivingEvent.Post<T, M> event) {
+    public static void onLivingPost(RenderLivingEvent.Post<?, ?> event) {
         LivingEntity entity = event.getEntity();
         if (frozenPhase(entity) <= 0) return;
 
-        MultiBufferSource buffers = event.getMultiBufferSource();
-        var poseStack = event.getPoseStack();
-        var model = event.getRenderer().getModel();
-
-        drawIcePrison(entity, poseStack, buffers, event.getPackedLight());
-
-        // ice layer
-        var buffer = buffers.getBuffer(RenderType.entityTranslucent(ICE_TEX));
-
-        poseStack.pushPose();
-        // Slightly expand the layer so it stays visible over the entity's base texture.
-        poseStack.scale(1.0125F, 1.0125F, 1.0125F);
-        model.renderToBuffer(
-                poseStack,
-                buffer,
-                event.getPackedLight(),
-                OverlayTexture.NO_OVERLAY,
-                0xD0C8FFFF
-        );
-        poseStack.popPose();
+        drawIceCube(entity, event.getPoseStack(), event.getMultiBufferSource());
     }
 
-    private static void drawIcePrison(LivingEntity entity, com.mojang.blaze3d.vertex.PoseStack poseStack,
-                                        MultiBufferSource buffers, int packedLight) {
-        float width = entity.getBbWidth() + 0.16F;
-        float height = entity.getBbHeight() + 0.16F;
+    private static void drawIceCube(LivingEntity entity, com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                    MultiBufferSource buffers) {
+        float width = Math.max(0.2F, entity.getBbWidth() + 0.18F);
+        float height = Math.max(0.2F, entity.getBbHeight() + 0.18F);
 
         poseStack.pushPose();
         poseStack.translate(-width * 0.5F, 0.0F, -width * 0.5F);
         poseStack.scale(width, height, width);
         Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
-                Blocks.ICE.defaultBlockState(), poseStack, buffers, packedLight, OverlayTexture.NO_OVERLAY
+                Blocks.ICE.defaultBlockState(),
+                poseStack,
+                buffers,
+                LightTexture.FULL_BRIGHT,
+                OverlayTexture.NO_OVERLAY,
+                ModelData.EMPTY,
+                RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS)
         );
         poseStack.popPose();
     }

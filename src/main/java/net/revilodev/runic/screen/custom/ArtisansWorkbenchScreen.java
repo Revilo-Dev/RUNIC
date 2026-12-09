@@ -12,6 +12,7 @@ import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.gear.*;
 import net.revilodev.runic.item.ModItems;
+import net.revilodev.runic.registry.ModDataComponents;
 import net.revilodev.runic.runes.*;
 import net.revilodev.runic.stat.*;
 import net.revilodev.runic.synergy.SynergyRegistry;
@@ -64,7 +65,10 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ArtisansWorkbenchMenu.BUTTON_PURIFICATION_BASE + target.ordinal());
         }).bounds(leftPos + 64, topPos + 47, 44, 14).build()); sync();
     }
-    private boolean invalid(ItemStack item) { return item.getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag().getBoolean("preview_invalid"); }
+    private boolean invalid(ItemStack item) {
+        var preview = item.get(ModDataComponents.RUNIC_PREVIEW.get());
+        return preview != null && preview.contains("failure_key");
+    }
     private void sync() {
         long now = System.currentTimeMillis();
         if (menu.forgeRevision() != observedForgeRevision) {
@@ -253,8 +257,8 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
 
         }
         if (!menu.getPreviewStack().isEmpty() && invalid(menu.getPreviewStack())) {
-            var tag = menu.getPreviewStack().getOrDefault(DataComponents.CUSTOM_DATA, net.minecraft.world.item.component.CustomData.EMPTY).copyTag();
-            Component reason = Component.translatable(tag.getCompound("preview_delta").getString("failure_key"));
+            var tag = menu.getPreviewStack().get(ModDataComponents.RUNIC_PREVIEW.get());
+            Component reason = Component.translatable(tag == null ? "message.runic.invalid" : tag.getString("failure_key"));
             small(gg, Component.literal("Cannot forge (hover)"), x, topPos + 153, 0xff7777, false);
             if (mouseX >= x && mouseX < leftPos + 271 && mouseY >= topPos + 151 && mouseY < topPos + 165)
                 gg.renderTooltip(font, reason, mouseX, mouseY);

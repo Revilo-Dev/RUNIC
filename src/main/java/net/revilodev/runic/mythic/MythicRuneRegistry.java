@@ -1,10 +1,6 @@
 package net.revilodev.runic.mythic;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.StringTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.revilodev.runic.RunicConfig;
@@ -14,6 +10,7 @@ import net.revilodev.runic.gear.GearAttribute;
 import net.revilodev.runic.gear.RunicItemData;
 import net.revilodev.runic.item.RarityTintedItemName;
 import net.revilodev.runic.runes.RunicItemTargets;
+import net.revilodev.runic.registry.ModDataComponents;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -27,8 +24,6 @@ public final class MythicRuneRegistry {
     public static final ResourceLocation VOID = id("void");
     public static final ResourceLocation ASCENDANCE = id("ascendance");
 
-    private static final String ROOT = "runic";
-    private static final String MYTHIC_RUNE_ITEM = "mythic_rune_item";
     private static final Map<ResourceLocation, MythicRuneDefinition> DEFINITIONS = new LinkedHashMap<>();
 
     static {
@@ -127,21 +122,13 @@ public final class MythicRuneRegistry {
     }
 
     public static ResourceLocation getItemRuneId(ItemStack stack) {
-        CompoundTag runic = RunicItemData.getMutableRunicTagCopy(stack);
-        if (!runic.contains(MYTHIC_RUNE_ITEM, Tag.TAG_STRING)) {
-            return null;
-        }
-        return ResourceLocation.tryParse(runic.getString(MYTHIC_RUNE_ITEM));
+        net.revilodev.runic.gear.RunicDataMigration.migrate(stack);
+        return stack.get(ModDataComponents.MYTHIC_RUNE_ITEM.get());
     }
 
     public static void setItemRuneId(ItemStack stack, ResourceLocation runeId) {
-        CompoundTag runic = RunicItemData.getMutableRunicTagCopy(stack);
-        if (runeId == null) {
-            runic.remove(MYTHIC_RUNE_ITEM);
-        } else {
-            runic.putString(MYTHIC_RUNE_ITEM, runeId.toString());
-        }
-        RunicItemData.writeMutableRunicTag(stack, runic);
+        if (runeId == null) stack.remove(ModDataComponents.MYTHIC_RUNE_ITEM.get());
+        else stack.set(ModDataComponents.MYTHIC_RUNE_ITEM.get(), runeId);
     }
 
     public static List<ResourceLocation> getApplied(ItemStack stack) {
@@ -225,22 +212,4 @@ public final class MythicRuneRegistry {
         return out;
     }
 
-    // saves list
-    public static void writeList(CompoundTag runic, String key, List<ResourceLocation> ids) {
-        if (ids == null || ids.isEmpty()) {
-            runic.remove(key);
-            return;
-        }
-        ListTag list = new ListTag();
-        for (ResourceLocation id : ids) {
-            if (id != null) {
-                list.add(StringTag.valueOf(id.toString()));
-            }
-        }
-        if (list.isEmpty()) {
-            runic.remove(key);
-        } else {
-            runic.put(key, list);
-        }
-    }
 }

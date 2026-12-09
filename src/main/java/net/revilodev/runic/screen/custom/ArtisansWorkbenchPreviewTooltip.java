@@ -8,18 +8,16 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.revilodev.runic.gear.GearAttribute;
+import net.revilodev.runic.registry.ModDataComponents;
 
 import java.util.*;
 
 
 public final class ArtisansWorkbenchPreviewTooltip {
 
-    private static final String ROOT = "runic";
-    private static final String PREVIEW_DELTA = "preview_delta";
 
     private ArtisansWorkbenchPreviewTooltip() {}
 
@@ -299,20 +297,6 @@ public final class ArtisansWorkbenchPreviewTooltip {
 
     // gets preview delta
     private static CompoundTag getPreviewDelta(ItemStack stack) {
-        CustomData cd = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag root = cd.copyTag();
-
-        if (root.contains(PREVIEW_DELTA, Tag.TAG_COMPOUND)) {
-            return root.getCompound(PREVIEW_DELTA);
-        }
-
-        if (root.contains(ROOT, Tag.TAG_COMPOUND)) {
-            CompoundTag runic = root.getCompound(ROOT);
-            if (runic.contains(PREVIEW_DELTA, Tag.TAG_COMPOUND)) {
-                return runic.getCompound(PREVIEW_DELTA);
-            }
-        }
-
-        return null;
+        return stack.get(ModDataComponents.RUNIC_PREVIEW.get());
     }
 }

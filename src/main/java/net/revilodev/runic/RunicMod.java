@@ -2,6 +2,7 @@ package net.revilodev.runic;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.item.CreativeModeTabs;
+import net.minecraft.resources.ResourceLocation;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -9,13 +10,12 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.server.ServerStartingEvent;
+import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.revilodev.runic.block.ModBlocks;
 import net.revilodev.runic.client.RunicClient;
 import net.revilodev.runic.client.RunicClientModels;
 import net.revilodev.runic.datagen.DataGenerators;
 import net.revilodev.runic.effect.ModMobEffects;
-import net.revilodev.runic.enchants.soulbound.SoulboundConfig;
 import net.revilodev.runic.item.ModCreativeModeTabs;
 import net.revilodev.runic.item.ModItems;
 import net.revilodev.runic.loot.ModLootModifiers;
@@ -24,6 +24,8 @@ import net.revilodev.runic.particle.ModParticles;
 import net.revilodev.runic.recipe.ModRecipeSerializers;
 import net.revilodev.runic.recipe.ModRecipeTypes;
 import net.revilodev.runic.registry.ModDataComponents;
+import net.revilodev.runic.registry.ModRunicUpgradeTypes;
+import net.revilodev.runic.gametest.RunicGameTests;
 import net.revilodev.runic.screen.ModMenuTypes;
 import net.revilodev.runic.command.RunicCommands;
 import org.slf4j.Logger;
@@ -31,15 +33,17 @@ import org.slf4j.Logger;
 
 @Mod(RunicMod.MOD_ID)
 public class RunicMod {
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    }
     public static final String MOD_ID = "runic";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public RunicMod(ModContainer modContainer, IEventBus modEventBus) {
         RunicConfig.register(modEventBus);
-        SoulboundConfig.register(modEventBus);
         modEventBus.addListener(DataGenerators::gatherData);
 
-        modEventBus.addListener(this::commonSetup);
+        modEventBus.addListener(RegisterGameTestsEvent.class, event -> event.register(RunicGameTests.class));
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(RunicNetwork::registerPayloads);
 
@@ -49,13 +53,10 @@ public class RunicMod {
         ModLootModifiers.LOOT_MODIFIERS.register(modEventBus);
         ModMenuTypes.register(modEventBus);
         ModDataComponents.DATA_COMPONENT_TYPES.register(modEventBus);
+        ModRunicUpgradeTypes.TYPES.register(modEventBus);
         ModMobEffects.register(modEventBus);
         ModParticles.register(modEventBus);
         modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, RunicConfig.SPEC);
-        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON,
-                SoulboundConfig.SPEC,
-                "runic-soulbound.toml");
-
         ModRecipeTypes.register(modEventBus);
         ModRecipeSerializers.register(modEventBus);
 
@@ -69,11 +70,7 @@ public class RunicMod {
             NeoForge.EVENT_BUS.addListener(RunicClient::onRenderGui);
         }
 
-        NeoForge.EVENT_BUS.register(this);
         NeoForge.EVENT_BUS.addListener(RunicCommands::register);
-    }
-
-    private void commonSetup(final net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent event) {
     }
 
     private void addCreative(BuildCreativeModeTabContentsEvent event) {
@@ -83,9 +80,5 @@ public class RunicMod {
         if (event.getTabKey() == CreativeModeTabs.FUNCTIONAL_BLOCKS) {
             event.accept(ModBlocks.ARTISANS_WORKBENCH.get());
         }
-    }
-
-    @net.neoforged.bus.api.SubscribeEvent
-    public void onServerStarting(ServerStartingEvent event) {
     }
 }

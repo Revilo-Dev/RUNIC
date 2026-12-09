@@ -1,9 +1,11 @@
 package net.revilodev.runic.stat;
 
-import net.minecraft.core.component.DataComponents;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.CustomData;
+import net.revilodev.runic.gear.RunicDataMigration;
+import net.revilodev.runic.registry.ModDataComponents;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public final class RuneStacking {
     public static final String KEY = "runic_stat_stacks";
@@ -12,12 +14,17 @@ public final class RuneStacking {
     public static float multiplier(int existing) { return 1.0F / (Math.max(0, existing) + 1); }
     public static int count(ItemStack stack, RuneStatType type) {
         if (!RuneStats.get(stack).has(type)) return 0;
-        return Math.max(1, stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag().getCompound(KEY).getInt(type.id()));
+        RunicDataMigration.migrate(stack);
+        Map<RuneStatType, Integer> stacks = stack.get(ModDataComponents.RUNE_STAT_STACKS.get());
+        return Math.max(1, stacks == null ? 0 : stacks.getOrDefault(type, 0));
     }
     public static void increment(ItemStack stack, RuneStatType type, int previous) {
-        CompoundTag root = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY).copyTag();
-        CompoundTag counts = root.getCompound(KEY);
-        counts.putInt(type.id(), previous + 1); root.put(KEY, counts);
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+        if (type == null) return;
+        RunicDataMigration.migrate(stack);
+        EnumMap<RuneStatType, Integer> values = new EnumMap<>(RuneStatType.class);
+        Map<RuneStatType, Integer> existing = stack.get(ModDataComponents.RUNE_STAT_STACKS.get());
+        if (existing != null) values.putAll(existing);
+        values.put(type, Math.max(1, previous + 1));
+        stack.set(ModDataComponents.RUNE_STAT_STACKS.get(), Map.copyOf(values));
     }
 }

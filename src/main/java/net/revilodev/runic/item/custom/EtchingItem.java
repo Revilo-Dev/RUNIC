@@ -169,14 +169,17 @@ public class EtchingItem extends Item {
     public static Holder<Enchantment> getPrimaryEffectEnchantment(ItemStack stack) {
         ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
         ItemEnchantments direct = stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY);
-        ItemEnchantments enchants = !stored.isEmpty() ? stored : direct;
-
-        if (enchants.isEmpty()) {
+        if (stored.isEmpty() && direct.isEmpty()) {
             return null;
         }
 
         List<Holder<Enchantment>> effects = new ArrayList<>();
-        for (Holder<Enchantment> h : enchants.keySet()) {
+        for (Holder<Enchantment> h : stored.keySet()) {
+            if (isEffectEnchantment(h)) {
+                effects.add(h);
+            }
+        }
+        for (Holder<Enchantment> h : direct.keySet()) {
             if (isEffectEnchantment(h)) {
                 effects.add(h);
             }
@@ -186,7 +189,7 @@ public class EtchingItem extends Item {
             return effects.get(0);
         }
 
-        return enchants.keySet().iterator().next();
+        return !stored.isEmpty() ? stored.keySet().iterator().next() : direct.keySet().iterator().next();
     }
 
     @Override

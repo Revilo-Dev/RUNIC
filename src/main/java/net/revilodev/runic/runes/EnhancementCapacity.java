@@ -42,9 +42,8 @@ public final class EnhancementCapacity {
             total += (int) Math.ceil(cost("runic:stat/" + entry.getKey().id(),
                     statCost(averageFullRoll, entry.getKey().maxPercent())) * weight);
         }
-        for (var entry : stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY).entrySet()) {
-            total += cost(entry.getKey().unwrapKey().orElseThrow().location().toString(), entry.getIntValue() * 10);
-        }
+        total += enchantmentCost(stack.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
+        total += enchantmentCost(stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY));
         for (var id : RunicItemData.getMythicRunes(stack)) total += cost(id.toString(), 25);
         return total;
     }
@@ -52,5 +51,14 @@ public final class EnhancementCapacity {
     public static int statCost(float value, float runeMaximum) {
         double quality = Math.clamp(value / Math.max(0.1F, runeMaximum), 0.0, 2.0);
         return (int) Math.ceil(8 + 12 * quality);
+    }
+
+    private static int enchantmentCost(ItemEnchantments enchantments) {
+        int total = 0;
+        for (var entry : enchantments.entrySet()) {
+            var key = entry.getKey().unwrapKey();
+            if (key.isPresent()) total += cost(key.get().location().toString(), entry.getIntValue() * 10);
+        }
+        return total;
     }
 }

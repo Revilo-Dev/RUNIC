@@ -6,15 +6,18 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Map;
+import java.util.EnumMap;
 
 public final class EnhancementRarities {
     private static final Map<ResourceLocation, EnhancementRarity> MAP = Maps.newHashMap();
+    private static final Map<EnhancementRarity, Integer> WEIGHTS = new EnumMap<>(EnhancementRarity.class);
     private static EnhancementRarity DEFAULT = EnhancementRarity.COMMON;
 
     private EnhancementRarities() {}
 
     public static void clear() {
         MAP.clear();
+        WEIGHTS.clear();
         DEFAULT = EnhancementRarity.COMMON;
     }
 
@@ -44,10 +47,22 @@ public final class EnhancementRarities {
         );
     }
 
+    public static int weight(EnhancementRarity rarity) {
+        return WEIGHTS.getOrDefault(rarity, rarity.weight());
+    }
+
     public static void replaceAll(Map<ResourceLocation, EnhancementRarity> incoming,
                                   EnhancementRarity def) {
+        replaceAll(incoming, def, Map.of());
+    }
+
+    public static void replaceAll(Map<ResourceLocation, EnhancementRarity> incoming,
+                                  EnhancementRarity def,
+                                  Map<EnhancementRarity, Integer> weights) {
         MAP.clear();
         MAP.putAll(incoming);
+        WEIGHTS.clear();
+        weights.forEach((rarity, weight) -> WEIGHTS.put(rarity, Math.max(0, weight)));
         setDefault(def);
     }
 

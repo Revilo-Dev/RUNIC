@@ -1,5 +1,6 @@
 package net.revilodev.runic.loot.rarity;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -31,6 +32,14 @@ public enum EnhancementRarity {
     public ChatFormatting color() { return color; }
     public int weight() { return weight; }
     public int stars() { return stars; }
+
+    public static final Codec<EnhancementRarity> CODEC = Codec.STRING.xmap(
+            value -> fromKey(value, null) == null ? throwUnknown(value) : fromKey(value, null),
+            EnhancementRarity::key);
+
+    private static EnhancementRarity throwUnknown(String value) {
+        throw new IllegalArgumentException("Unknown enhancement rarity: " + value);
+    }
 
     public Style style() {
         return Style.EMPTY.withColor(color);

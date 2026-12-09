@@ -1,10 +1,11 @@
 package net.revilodev.runic.gear;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 
 
-public enum GearAttribute {
+public enum GearAttribute implements net.minecraft.util.StringRepresentable {
     SEALED("sealed", Component.literal("Sealed"), ChatFormatting.WHITE),
     CURSED("cursed", Component.literal("Cursed"), ChatFormatting.DARK_RED),
     INSTABLE("instable", Component.literal("Unstable"), ChatFormatting.GRAY),
@@ -40,5 +41,22 @@ public enum GearAttribute {
 
     public ChatFormatting color() {
         return color;
+    }
+
+    public static final Codec<GearAttribute> CODEC = Codec.STRING.xmap(GearAttribute::byId, GearAttribute::id);
+
+    public static GearAttribute byId(String id) {
+        for (GearAttribute value : values()) if (value.id.equals(id)) return value;
+        throw new IllegalArgumentException("Unknown gear attribute: " + id);
+    }
+
+    public static java.util.Optional<GearAttribute> fromIdOptional(String id) {
+        for (GearAttribute value : values()) if (value.id.equals(id)) return java.util.Optional.of(value);
+        return java.util.Optional.empty();
+    }
+
+    @Override
+    public String getSerializedName() {
+        return id;
     }
 }

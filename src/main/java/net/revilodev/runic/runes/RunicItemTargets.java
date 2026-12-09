@@ -12,6 +12,7 @@ public final class RunicItemTargets {
     private RunicItemTargets() {}
 
     public static boolean isWeapon(ItemStack stack) {
+        if (RunicTargetRules.hasRules("weapon") && !RunicTargetRules.matches(stack, "weapon")) return false;
         Item item = stack.getItem();
         return RuneSlotCapacityData.isCategory(stack, "sword")
                 || RuneSlotCapacityData.isCategory(stack, "axe")
@@ -26,6 +27,7 @@ public final class RunicItemTargets {
     }
 
     public static boolean isRangedWeapon(ItemStack stack) {
+        if (RunicTargetRules.hasRules("ranged_weapon") && !RunicTargetRules.matches(stack, "ranged_weapon")) return false;
         Item item = stack.getItem();
         return RuneSlotCapacityData.isCategory(stack, "bow")
                 || RuneSlotCapacityData.isCategory(stack, "crossbow")
@@ -34,6 +36,7 @@ public final class RunicItemTargets {
     }
 
     public static boolean isMiningTool(ItemStack stack) {
+        if (RunicTargetRules.hasRules("mining_tool") && !RunicTargetRules.matches(stack, "mining_tool")) return false;
         return RuneSlotCapacityData.isCategory(stack, "pickaxe")
                 || RuneSlotCapacityData.isCategory(stack, "axe")
                 || RuneSlotCapacityData.isCategory(stack, "shovel")
@@ -43,6 +46,7 @@ public final class RunicItemTargets {
     }
 
     public static boolean isArmor(ItemStack stack) {
+        if (RunicTargetRules.hasRules("armor") && !RunicTargetRules.matches(stack, "armor")) return false;
         return armorSlot(stack) != null;
     }
 

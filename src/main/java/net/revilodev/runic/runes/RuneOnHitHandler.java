@@ -21,6 +21,8 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.revilodev.runic.RunicMod;
+import net.neoforged.neoforge.common.NeoForge;
+import net.revilodev.runic.event.RunicEffectCalculationEvent;
 import net.revilodev.runic.stat.RuneStatType;
 import net.revilodev.runic.stat.RuneStats;
 import net.revilodev.runic.synergy.SynergyEffects;
@@ -51,33 +53,33 @@ public final class RuneOnHitHandler {
         RandomSource rand = player.getRandom();
 
         if (stats != null && !stats.isEmpty()) {
-            tryRollEffect(stats, RuneStatType.BLEEDING_CHANCE, rand,
-                    () -> applyCustomEffectOrSkip(target, BLEEDING_ID, 100, 0));
+            tryRollEffect(stats, RuneStatType.BLEEDING_CHANCE, BLEEDING_ID, weapon, target, rand,
+                    () -> applyCustomEffectOrSkip(target, BLEEDING_ID, 100, 0, weapon));
 
-            tryRollEffect(stats, RuneStatType.STUN_CHANCE, rand,
-                    () -> applyCustomEffectOrSkip(target, STUN_ID, 60, 0));
+            tryRollEffect(stats, RuneStatType.STUN_CHANCE, STUN_ID, weapon, target, rand,
+                    () -> applyCustomEffectOrSkip(target, STUN_ID, 60, 0, weapon));
 
-            tryRollEffect(stats, RuneStatType.SHOCKING_CHANCE, rand,
+            tryRollEffect(stats, RuneStatType.SHOCKING_CHANCE, SHOCK_ID, weapon, target, rand,
                     () -> {
                         summonShockingLightning(player, target);
-                        if (!applyCustomEffectOrSkip(target, SHOCK_ID, 80, 0)) {
+                        if (!applyCustomEffectOrSkip(target, SHOCK_ID, 80, 0, weapon)) {
                             target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
                         }
                     });
 
-            tryRollEffect(stats, RuneStatType.POISON_CHANCE, rand,
-                    () -> target.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 0)));
+            tryRollEffect(stats, RuneStatType.POISON_CHANCE, ResourceLocation.withDefaultNamespace("poison"), weapon, target, rand,
+                    () -> applyVanillaEffect(target, weapon, ResourceLocation.withDefaultNamespace("poison"), 100, 0, MobEffects.POISON));
 
-            tryRollEffect(stats, RuneStatType.WEAKENING_CHANCE, rand,
-                    () -> target.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 120, 0)));
+            tryRollEffect(stats, RuneStatType.WEAKENING_CHANCE, ResourceLocation.withDefaultNamespace("weakness"), weapon, target, rand,
+                    () -> applyVanillaEffect(target, weapon, ResourceLocation.withDefaultNamespace("weakness"), 120, 0, MobEffects.WEAKNESS));
 
-            tryRollEffect(stats, RuneStatType.FLAME_CHANCE, rand,
+            tryRollEffect(stats, RuneStatType.FLAME_CHANCE, ResourceLocation.withDefaultNamespace("flame"), weapon, target, rand,
                     () -> target.setRemainingFireTicks(80));
 
-            tryRollEffect(stats, RuneStatType.WITHERING_CHANCE, rand,
-                    () -> target.addEffect(new MobEffectInstance(MobEffects.WITHER, 100, 0)));
+            tryRollEffect(stats, RuneStatType.WITHERING_CHANCE, ResourceLocation.withDefaultNamespace("wither"), weapon, target, rand,
+                    () -> applyVanillaEffect(target, weapon, ResourceLocation.withDefaultNamespace("wither"), 100, 0, MobEffects.WITHER));
 
-            tryRollEffect(stats, RuneStatType.FREEZING_CHANCE, rand,
+            tryRollEffect(stats, RuneStatType.FREEZING_CHANCE, ResourceLocation.withDefaultNamespace("freezing"), weapon, target, rand,
                     () -> {
                         int level = stats.get(RuneStatType.FREEZING_CHANCE) <= RuneStatType.FREEZING_CHANCE.etchingMaxPercent() ? 1 : 2;
                         SynergyEffects.markFrozen(target, player, level);
@@ -89,19 +91,33 @@ public final class RuneOnHitHandler {
 
     private static void tryRollEffect(RuneStats stats,
                                       RuneStatType type,
+                                      ResourceLocation effect,
+                                      ItemStack source,
+                                      LivingEntity target,
                                       RandomSource rand,
                                       Runnable onSuccess) {
         float pct = stats.get(type);
         if (pct <= 0.0F) return;
-        float chance = pct / 100.0F;
-        if (rand.nextFloat() <= chance) onSuccess.run();
+        RunicEffectBehavior behavior = RunicEffectEnchantmentData.behavior(effect);
+        float chance = Math.max(0.0F, (pct / 100.0F) * behavior.chanceMultiplier());
+        RunicEffectCalculationEvent event = new RunicEffectCalculationEvent(source, target, effect, chance, 0, 0);
+        NeoForge.EVENT_BUS.post(event);
+        if (rand.nextFloat() <= event.chance()) onSuccess.run();
     }
 
 
     private static boolean applyCustomEffectOrSkip(LivingEntity target,
                                                    ResourceLocation id,
                                                    int duration,
-                                                   int amplifier) {
+                                                   int amplifier, ItemStack source) {
+
+        RunicEffectBehavior behavior = RunicEffectEnchantmentData.behavior(id);
+        int adjustedDuration = Math.max(0, Math.round(duration * behavior.durationMultiplier()));
+        int adjustedAmplifier = Math.max(0, amplifier + behavior.amplifierBonus());
+        RunicEffectCalculationEvent event = new RunicEffectCalculationEvent(source, target, id, 1.0F,
+                adjustedDuration, adjustedAmplifier);
+        NeoForge.EVENT_BUS.post(event);
+        if (event.duration() <= 0) return false;
 
         ResourceKey<MobEffect> key = ResourceKey.create(Registries.MOB_EFFECT, id);
         var holderOpt = BuiltInRegistries.MOB_EFFECT.getHolder(key);
@@ -113,14 +129,25 @@ public final class RuneOnHitHandler {
 
         target.addEffect(new MobEffectInstance(
                 effect,
-                duration,
-                amplifier,
+                event.duration(),
+                event.amplifier(),
                 false,
                 false,
                 true
         ));
 
         return true;
+    }
+
+    private static void applyVanillaEffect(LivingEntity target, ItemStack source, ResourceLocation id,
+                                           int duration, int amplifier, Holder<MobEffect> effect) {
+        RunicEffectBehavior behavior = RunicEffectEnchantmentData.behavior(id);
+        int adjustedDuration = Math.max(0, Math.round(duration * behavior.durationMultiplier()));
+        int adjustedAmplifier = Math.max(0, amplifier + behavior.amplifierBonus());
+        RunicEffectCalculationEvent event = new RunicEffectCalculationEvent(source, target, id, 1.0F,
+                adjustedDuration, adjustedAmplifier);
+        NeoForge.EVENT_BUS.post(event);
+        if (event.duration() > 0) target.addEffect(new MobEffectInstance(effect, event.duration(), event.amplifier()));
     }
 
     private static void summonShockingLightning(Player player, LivingEntity target) {

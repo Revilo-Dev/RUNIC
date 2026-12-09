@@ -59,6 +59,13 @@ public final class RuneSlotResetHandler {
 
         stack.set(ModDataComponents.RUNE_SLOTS_USED.get(), 0);
 
-        CustomData.update(DataComponents.CUSTOM_DATA, stack, tag -> tag.remove(RuneStats.NBT_KEY));
+        stack.remove(ModDataComponents.RUNE_STATS.get());
+        stack.remove(ModDataComponents.RUNE_STAT_STACKS.get());
+        stack.remove(ModDataComponents.RUNE_BASE_ITEM.get());
+        stack.remove(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get());
+        stack.remove(ModDataComponents.RUNIC_STATE.get());
+        stack.remove(ModDataComponents.MYTHIC_RUNE_ITEM.get());
+        stack.remove(ModDataComponents.GEAR_ATTRIBUTES.get());
+        stack.remove(ModDataComponents.LEECHING_FROM_ETCHING.get());
     }
 }

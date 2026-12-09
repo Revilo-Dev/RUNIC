@@ -14,6 +14,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.stat.RuneStatType;
 import net.revilodev.runic.stat.RuneStats;
+import net.revilodev.runic.registry.ModDataComponents;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -23,6 +24,15 @@ public final class RuneAttributeApplier {
     private static final String DURABILITY_BASE_KEY = "runic_base_max_damage";
 
     private RuneAttributeApplier() {}
+
+    public static void rebuild(ItemStack stack, RuneStats stats) {
+        clearRunicAttributes(stack);
+        clearDurability(stack);
+        if (stats != null && !stats.isEmpty()) {
+            rebuildAttributes(stack, stats);
+            applyDurability(stack, stats);
+        }
+    }
 
     private static boolean isRunicModifier(AttributeModifier mod) {
         ResourceLocation id = mod.id();
@@ -238,30 +248,31 @@ public final class RuneAttributeApplier {
         return null;
     }
 
-    public static void clearDurability(ItemStack stack, CompoundTag root) {
-        if (!root.contains(DURABILITY_BASE_KEY)) return;
-
-        int base = root.getInt(DURABILITY_BASE_KEY);
+    public static void clearDurability(ItemStack stack) {
+        Integer stored = stack.get(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get());
+        if (stored == null) return;
+        int base = stored;
         stack.set(DataComponents.MAX_DAMAGE, base);
 
         if (stack.getDamageValue() >= base) {
             stack.set(DataComponents.DAMAGE, base - 1);
         }
 
-        root.remove(DURABILITY_BASE_KEY);
+        stack.remove(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get());
     }
 
-    public static void applyDurability(ItemStack stack, RuneStats stats, CompoundTag root) {
+    public static void applyDurability(ItemStack stack, RuneStats stats) {
         if (!stack.isDamageableItem()) return;
 
         float bonus = stats.get(RuneStatType.DURABILITY);
         if (bonus == 0.0F) return;
 
-        int base = root.contains(DURABILITY_BASE_KEY)
-                ? root.getInt(DURABILITY_BASE_KEY)
+        Integer stored = stack.get(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get());
+        int base = stored != null
+                ? stored
                 : stack.getMaxDamage();
 
-        root.putInt(DURABILITY_BASE_KEY, base);
+        stack.set(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get(), base);
 
         int newMax = Math.max(1, base + Math.round(base * (bonus / 100.0F)));
         stack.set(DataComponents.MAX_DAMAGE, newMax);

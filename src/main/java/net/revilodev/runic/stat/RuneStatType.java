@@ -99,47 +99,47 @@ public enum RuneStatType implements StringRepresentable {
     }
 
     public float minPercent() {
-        return this.minPercent;
+        return RuneStatDefinitions.get(this).min();
     }
 
     public float maxPercent() {
-        return this.maxPercent;
+        return RuneStatDefinitions.get(this).max();
     }
 
     public float etchingMinPercent() {
-        return this.etchingMinPercent;
+        return RuneStatDefinitions.get(this).etchingMin();
     }
 
     public float etchingMaxPercent() {
-        return this.etchingMaxPercent;
+        return RuneStatDefinitions.get(this).etchingMax();
     }
 
     public float cap() {
-        return this.capPercent;
+        return RuneStatDefinitions.get(this).cap();
     }
 
     public boolean isPercentBased() {
-        return this.percentBased;
+        return RuneStatDefinitions.get(this).percentBased();
     }
 
     public float rollStep() {
-        return this.rollStep;
+        return RuneStatDefinitions.get(this).rollStep();
     }
 
     public float roll(RandomSource random) {
-        return rollRange(random, this.minPercent, this.maxPercent);
+        return rollRange(random, minPercent(), maxPercent());
     }
 
     public float rollEtching(RandomSource random) {
-        return rollRange(random, this.etchingMinPercent, this.etchingMaxPercent);
+        return rollRange(random, etchingMinPercent(), etchingMaxPercent());
     }
 
     private float rollRange(RandomSource random, float min, float max) {
         if (max <= min) return min;
         float span = max - min;
-        int steps = Math.max(1, (int) Math.floor(span / this.rollStep + 0.0001F));
+        int steps = Math.max(1, (int) Math.floor(span / rollStep() + 0.0001F));
         int pick = random.nextInt(steps + 1);
-        float value = min + pick * this.rollStep;
+        float value = min + pick * rollStep();
         return Math.min(max, value);
     }
 
@@ -156,6 +156,11 @@ public enum RuneStatType implements StringRepresentable {
         RuneStatType t = BY_ID.get(id);
         if (t == null) throw new IllegalArgumentException("Unknown RuneStatType: " + id);
         return t;
+    }
+
+    public RuneStatDefinition defaultDefinition() {
+        return new RuneStatDefinition(minPercent, maxPercent, etchingMinPercent, etchingMaxPercent,
+                capPercent, percentBased, rollStep, true);
     }
 
     public static Map<RuneStatType, Float> emptyMap() {

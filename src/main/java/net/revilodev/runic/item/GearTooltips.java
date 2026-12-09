@@ -26,6 +26,8 @@ import net.revilodev.runic.runes.RuneSlots;
 import net.revilodev.runic.stat.RuneStatType;
 import net.revilodev.runic.stat.RuneStats;
 import net.revilodev.runic.synergy.SynergyRegistry;
+import net.neoforged.neoforge.common.NeoForge;
+import net.revilodev.runic.event.RunicTooltipEvent;
 
 import java.util.*;
 
@@ -128,6 +130,7 @@ public final class GearTooltips {
             tooltip.add(insertAt, Component.translatable("tooltip.runic.details_hint").withStyle(ChatFormatting.DARK_GRAY));
         }
 
+        NeoForge.EVENT_BUS.post(new RunicTooltipEvent(stack, tooltip));
         return true;
     }
 

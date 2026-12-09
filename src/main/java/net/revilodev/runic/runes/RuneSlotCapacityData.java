@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,6 +63,13 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
 
             // each file can contribute partial data
             JsonObject json = element.getAsJsonObject();
+
+            if (json.has("rules") && json.get("rules").isJsonArray()) {
+                json.getAsJsonArray("rules").forEach(ruleElement -> RuneSlotRule.CODEC
+                        .parse(JsonOps.INSTANCE, ruleElement)
+                        .resultOrPartial(error -> RunicMod.LOGGER.warn("RuneSlots: invalid rule in {}: {}", rl, error))
+                        .ifPresent(rule -> applyRule(rule, fresh, tagCapacities, defaults, rl)));
+            }
 
             // new format with grouped sections
             if (json.has("defaults") && json.get("defaults").isJsonObject()) {
@@ -259,6 +267,21 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             return defaultCapacity(type);
         }
         return 0;
+    }
+
+    private static void applyRule(RuneSlotRule rule,
+                                  Map<Item, Integer> capacities,
+                                  Map<TagKey<Item>, Integer> tagCapacities,
+                                  Map<String, Integer> defaults,
+                                  ResourceLocation source) {
+        int slots = Math.max(0, rule.slots());
+        if (rule.item().isPresent()) putSafe(capacities, rule.item().get(), slots, source);
+        if (rule.tag().isPresent()) tagCapacities.put(itemTag(rule.tag().get()), slots);
+        if (rule.type().isPresent()) {
+            String type = normalizeType(rule.type().get());
+            if (type != null) defaults.put(type, slots);
+            else RunicMod.LOGGER.warn("RuneSlots: invalid rule type '{}' in {}", rule.type().get(), source);
+        }
     }
 
     private static int defaultCapacity(String type) {

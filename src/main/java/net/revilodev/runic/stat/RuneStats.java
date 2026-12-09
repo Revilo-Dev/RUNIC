@@ -1,5 +1,6 @@
 package net.revilodev.runic.stat;
 
+import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
@@ -10,6 +11,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.runes.RuneAttributeApplier;
+import net.revilodev.runic.registry.ModDataComponents;
+import net.neoforged.neoforge.common.NeoForge;
+import net.revilodev.runic.event.RunicStatRollEvent;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -22,12 +26,18 @@ public final class RuneStats {
     public static final String NBT_KEY = "runic_stats";
     private static final String BASE_ITEM_KEY = "runic_base_item";
     private static final RuneStats EMPTY = new RuneStats(new EnumMap<>(RuneStatType.class));
+    public static final Codec<RuneStats> CODEC = Codec.unboundedMap(RuneStatType.CODEC, Codec.FLOAT)
+            .xmap(values -> {
+                EnumMap<RuneStatType, Float> map = new EnumMap<>(RuneStatType.class);
+                map.putAll(values);
+                return map.isEmpty() ? EMPTY : new RuneStats(map);
+            }, RuneStats::view);
 
     // active stat values by type
     final EnumMap<RuneStatType, Float> values;
 
     public RuneStats(EnumMap<RuneStatType, Float> values) {
-        this.values = values;
+        this.values = new EnumMap<>(values);
     }
 
     public float get(RuneStatType type) {
@@ -45,6 +55,16 @@ public final class RuneStats {
 
     public Map<RuneStatType, Float> view() {
         return Map.copyOf(values);
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof RuneStats stats && values.equals(stats.values);
+    }
+
+    @Override
+    public int hashCode() {
+        return values.hashCode();
     }
 
     // preview rolls without storing them
@@ -111,6 +131,9 @@ public final class RuneStats {
             // unresolved entries roll here
             if (v < 0.0F) {
                 v = etching ? type.rollEtching(random) : type.roll(random);
+                RunicStatRollEvent event = new RunicStatRollEvent(type, v, etching, random);
+                NeoForge.EVENT_BUS.post(event);
+                v = event.value();
             }
             if (v != 0.0F) {
                 map.put(type, v);
@@ -158,6 +181,9 @@ public final class RuneStats {
     }
 
     public static RuneStats get(ItemStack stack) {
+        net.revilodev.runic.gear.RunicDataMigration.migrate(stack);
+        RuneStats component = stack.get(ModDataComponents.RUNE_STATS.get());
+        if (component != null) return component;
         CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
         CompoundTag root = data.copyTag();
         if (root == null || !root.contains(NBT_KEY)) {
@@ -168,56 +194,30 @@ public final class RuneStats {
     }
 
     public static void set(ItemStack stack, RuneStats stats) {
-        CustomData existing = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag root = existing.copyTag();
-        if (root == null) {
-            root = new CompoundTag();
+        RuneStats value = stats == null ? EMPTY : stats;
+        net.revilodev.runic.gear.RunicDataMigration.migrate(stack);
+        if (!value.isEmpty()) stack.set(ModDataComponents.RUNE_STATS.get(), value);
+        else stack.remove(ModDataComponents.RUNE_STATS.get());
+        Map<RuneStatType, Integer> existing = stack.get(ModDataComponents.RUNE_STAT_STACKS.get());
+        if (existing != null && !existing.isEmpty()) {
+            EnumMap<RuneStatType, Integer> counts = new EnumMap<>(RuneStatType.class);
+            existing.forEach((type, count) -> { if (value.has(type)) counts.put(type, count); });
+            if (counts.isEmpty()) stack.remove(ModDataComponents.RUNE_STAT_STACKS.get());
+            else stack.set(ModDataComponents.RUNE_STAT_STACKS.get(), Map.copyOf(counts));
         }
-
-        // keep raw stats and the source item id together
-        CompoundTag counts = root.getCompound(RuneStacking.KEY);
-        for (String key : new java.util.HashSet<>(counts.getAllKeys())) {
-            RuneStatType type = RuneStatType.byId(key);
-            if (stats == null || type == null || !stats.has(type)) counts.remove(key);
-        }
-        if (counts.isEmpty()) root.remove(RuneStacking.KEY); else root.put(RuneStacking.KEY, counts);
-        if (stats == null || stats.isEmpty()) {
-            root.remove(NBT_KEY);
-            root.remove(BASE_ITEM_KEY);
-        } else {
-            root.put(NBT_KEY, stats.save());
+        if (!value.isEmpty()) {
             ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-            if (itemId != null) {
-                root.putString(BASE_ITEM_KEY, itemId.toString());
-            }
-        }
-
-        // rebuild derived item state from the stored stats
-        RuneAttributeApplier.clearRunicAttributes(stack);
-        RuneAttributeApplier.clearDurability(stack, root);
-
-        if (stats != null && !stats.isEmpty()) {
-            RuneAttributeApplier.rebuildAttributes(stack, stats);
-            RuneAttributeApplier.applyDurability(stack, stats, root);
-        }
-
-        // write the final custom data back once
-        stack.set(DataComponents.CUSTOM_DATA, CustomData.of(root));
+            if (itemId != null) stack.set(ModDataComponents.RUNE_BASE_ITEM.get(), itemId);
+        } else stack.remove(ModDataComponents.RUNE_BASE_ITEM.get());
+        RuneAttributeApplier.rebuild(stack, value);
     }
 
     public static boolean needsRebuildForCurrentItem(ItemStack stack) {
         RuneStats stats = get(stack);
         if (stats == null || stats.isEmpty()) return false;
-
-        // item swaps can leave old derived data behind
-        CustomData data = stack.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag root = data.copyTag();
-        if (root == null || !root.contains(BASE_ITEM_KEY)) return true;
-
+        ResourceLocation storedId = stack.get(ModDataComponents.RUNE_BASE_ITEM.get());
         ResourceLocation currentId = BuiltInRegistries.ITEM.getKey(stack.getItem());
-        if (currentId == null) return true;
-
-        return !currentId.toString().equals(root.getString(BASE_ITEM_KEY));
+        return storedId == null || currentId == null || !currentId.equals(storedId);
     }
 
     public static float getTotalFromEquipment(LivingEntity entity, RuneStatType type) {

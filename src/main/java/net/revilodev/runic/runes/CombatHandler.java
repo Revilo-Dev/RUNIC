@@ -23,6 +23,7 @@ import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import net.neoforged.neoforge.event.entity.living.LivingHealEvent;
 import net.neoforged.neoforge.event.entity.player.CriticalHitEvent;
 import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.registry.ModDataComponents;
 import net.revilodev.runic.effect.ModMobEffects;
 import net.revilodev.runic.mythic.MythicRuneEffects;
 import net.revilodev.runic.particle.ModParticles;
@@ -225,12 +226,6 @@ public final class CombatHandler {
     }
 
     private static boolean isLeechingFromEtching(ItemStack weapon) {
-        CustomData data = weapon.getOrDefault(DataComponents.CUSTOM_DATA, CustomData.EMPTY);
-        CompoundTag root = data.copyTag();
-        if (!root.contains(ROOT, Tag.TAG_COMPOUND)) {
-            return false;
-        }
-        CompoundTag runic = root.getCompound(ROOT);
-        return runic.getBoolean(LEECHING_FROM_ETCHING);
+        return weapon.getOrDefault(ModDataComponents.LEECHING_FROM_ETCHING.get(), false);
     }
 }
