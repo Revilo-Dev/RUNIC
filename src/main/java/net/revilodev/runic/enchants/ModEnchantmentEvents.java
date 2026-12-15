@@ -62,7 +62,7 @@ public class ModEnchantmentEvents {
         Entity src = event.getSource().getEntity();
         if (!(src instanceof LivingEntity attacker)) return;
 
-        if (attacker.getPersistentData().getBoolean("runic_pain_cycle_crit")) {
+        if (attacker.getPersistentData().getBooleanOr("runic_pain_cycle_crit", false)) {
             event.setAmount(event.getAmount() * 3.0F);
             attacker.getPersistentData().remove("runic_pain_cycle_crit");
         }

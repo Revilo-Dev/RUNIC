@@ -5,20 +5,20 @@ import com.google.gson.GsonBuilder;
 import com.google.gson.JsonElement;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.util.JsonReloadListener;
 
 import java.util.HashMap;
 import java.util.Map;
 
-public class EnhancementRarityData extends SimpleJsonResourceReloadListener {
+public class EnhancementRarityData extends JsonReloadListener {
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     public static final String FOLDER = "rarities";
 
     public EnhancementRarityData() {
-        super(GSON, FOLDER);
+        super(FOLDER);
     }
 
     @Override

@@ -10,6 +10,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.revilodev.runic.relic.RelicRegistry;
 
 import java.util.List;
+import java.util.ArrayList;
 
 
 public final class RelicItem extends Item {
@@ -25,8 +26,11 @@ public final class RelicItem extends Item {
     }
 
     @Override
-    public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
-        tooltip.add(Component.translatable("tooltip.runic.use_artisans_workbench").withStyle(ChatFormatting.DARK_GRAY));
-        RelicRegistry.appendRelicItemTooltip(relicId, tooltip, Screen.hasControlDown());
+    public void appendHoverText(ItemStack stack, TooltipContext context, net.minecraft.world.item.component.TooltipDisplay display,
+                                java.util.function.Consumer<Component> tooltip, TooltipFlag flag) {
+        tooltip.accept(Component.translatable("tooltip.runic.use_artisans_workbench").withStyle(ChatFormatting.DARK_GRAY));
+        List<Component> lines = new ArrayList<>();
+        RelicRegistry.appendRelicItemTooltip(relicId, lines, net.minecraft.client.Minecraft.getInstance().hasControlDown());
+        lines.forEach(tooltip);
     }
 }

@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:spider_eye"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:spider_eye",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "poison_chance"

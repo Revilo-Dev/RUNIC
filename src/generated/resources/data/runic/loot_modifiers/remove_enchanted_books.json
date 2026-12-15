@@ -1,4 +1,3 @@
 {
-  "type": "runic:remove_enchanted_books",
-  "conditions": []
+  "type": "runic:remove_enchanted_books"
 }

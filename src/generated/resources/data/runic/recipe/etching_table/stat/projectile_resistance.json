@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:shield"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:shield",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "projectile_resistance"

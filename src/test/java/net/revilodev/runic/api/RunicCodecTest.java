@@ -1,7 +1,7 @@
 package net.revilodev.runic.api;
 
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import org.junit.jupiter.api.Test;
 
 import java.util.Optional;
@@ -13,8 +13,8 @@ class RunicCodecTest {
     @Test
     void upgradeCodecRoundTripsNamespacedPayload() {
         RunicUpgrade input = new RunicUpgrade(
-                ResourceLocation.fromNamespaceAndPath("example", "stat"),
-                Optional.of(ResourceLocation.fromNamespaceAndPath("runic", "power")),
+                Identifier.fromNamespaceAndPath("example", "stat"),
+                Optional.of(Identifier.fromNamespaceAndPath("runic", "power")),
                 4.5F,
                 2);
         var encoded = RunicUpgrade.CODEC.encodeStart(JsonOps.INSTANCE, input).result().orElseThrow();

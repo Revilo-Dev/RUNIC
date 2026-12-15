@@ -11,7 +11,11 @@ import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.event.RegisterParticleProvidersEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.network.ClientPacketDistributor;
+import net.neoforged.neoforge.client.network.event.RegisterClientPayloadHandlersEvent;
 import net.revilodev.runic.network.payload.UseRelicPowerPayload;
+import net.revilodev.runic.network.EnhancementRarityDataSync;
+import net.revilodev.runic.network.RunicEffectDataSync;
+import net.revilodev.runic.network.RuneSlotDataSync;
 import net.revilodev.runic.particle.BloodDropParticle;
 import net.revilodev.runic.particle.ModParticles;
 import net.revilodev.runic.particle.StunStarParticle;
@@ -33,6 +37,12 @@ public final class RunicClient {
     private static int cdTicks;
 
     private RunicClient() {
+    }
+
+    public static void onRegisterClientPayloadHandlers(RegisterClientPayloadHandlersEvent event) {
+        event.register(RuneSlotDataSync.TYPE, RuneSlotDataSync.HANDLER);
+        event.register(RunicEffectDataSync.TYPE, RunicEffectDataSync.HANDLER);
+        event.register(EnhancementRarityDataSync.TYPE, EnhancementRarityDataSync.HANDLER);
     }
 
     public static void onRegisterScreens(RegisterMenuScreensEvent event) {

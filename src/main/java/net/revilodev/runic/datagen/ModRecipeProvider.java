@@ -1,13 +1,19 @@
 package net.revilodev.runic.datagen;
 
+import net.minecraft.advancements.Advancement;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.core.registries.MultiRegistryBootstrap;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -143,7 +149,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         put("deeperdarker", "discharge", Items.ECHO_SHARD);
         put("deeperdarker", "sculk_smite", Items.SCULK_SHRIEKER);
 
-        put("dungeons_arise", "discharge", Items.LIGHTNING_ROD);
+        put("dungeons_arise", "discharge", Items.LIGHTNING_ROD.weathering().unaffected());
         put("dungeons_arise", "ensnaring", Items.COBWEB);
         put("dungeons_arise", "lolths_curse", Items.SPIDER_EYE);
         put("dungeons_arise", "purification", Items.MILK_BUCKET);
@@ -166,7 +172,7 @@ public final class ModRecipeProvider extends RecipeProvider {
         putVanilla("depth_strider", Items.PRISMARINE_SHARD);
         putVanilla("feather_falling", Items.FEATHER);
 
-        putVanilla("binding_curse", Items.CHAIN);
+        putVanilla("binding_curse", Items.IRON_CHAIN);
         putVanilla("breach", Items.IRON_PICKAXE);
         putVanilla("channeling", Items.TRIDENT);
         putVanilla("density", Items.IRON_BLOCK);
@@ -207,23 +213,24 @@ public final class ModRecipeProvider extends RecipeProvider {
         return item;
     }
 
-    public ModRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
-        super(output, lookupProvider);
+    public ModRecipeProvider(BootstrapContext<net.minecraft.world.item.crafting.Recipe<?>> recipeOutput,
+                             BootstrapContext<Advancement> advancementOutput) {
+        super(recipeOutput, advancementOutput);
     }
 
     @Override
-    // builds recipes
-    protected void buildRecipes(RecipeOutput output) {
-        ShapedRecipeBuilder.shaped(RecipeCategory.MISC, ModItems.BLANK_ETCHING.get())
+    protected void buildRecipes() {
+        RecipeOutput output = this.output;
+        ShapedRecipeBuilder.shaped(this.items, RecipeCategory.MISC, ModItems.BLANK_ETCHING.get())
                 .pattern("SSS")
                 .pattern("SLS")
                 .pattern("SSS")
                 .define('S', Items.STONE)
                 .define('L', Items.LAPIS_LAZULI)
                 .unlockedBy(getHasName(Items.LAPIS_LAZULI), has(Items.LAPIS_LAZULI))
-                .save(output, Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "blank_etching"));
+                .save(output, ResourceKey.create(Registries.RECIPE, Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "blank_etching")));
 
-        ItemStack etchingResult = new ItemStack(ModItems.ETCHING.get(), 1);
+        ItemStackTemplate etchingResult = new ItemStackTemplate(ModItems.ETCHING, 1);
 
         Ingredient statBase = Ingredient.of(ModItems.BLANK_ETCHING.get());
         for (RuneStatType type : RuneStatType.values()) {
@@ -239,13 +246,13 @@ public final class ModRecipeProvider extends RecipeProvider {
             EtchingTableRecipe recipe = new EtchingTableRecipe(
                     statBase,
                     Ingredient.of(mat),
-                    etchingResult.copy(),
+                    etchingResult,
                     Optional.of(type),
                     Optional.empty(),
                     Optional.empty()
             );
 
-            output.accept(id, recipe, null);
+            output.accept(ResourceKey.create(Registries.RECIPE, id), recipe, null);
         }
 
         Ingredient effectBase = Ingredient.of(ModItems.BLANK_ETCHING.get());
@@ -260,7 +267,7 @@ public final class ModRecipeProvider extends RecipeProvider {
             EtchingTableRecipe recipe = new EtchingTableRecipe(
                     effectBase,
                     Ingredient.of(effectMaterialOrThrow(effectId)),
-                    etchingResult.copy(),
+                    etchingResult,
                     Optional.empty(),
                     Optional.of(effectId),
                     Optional.empty()
@@ -268,9 +275,9 @@ public final class ModRecipeProvider extends RecipeProvider {
 
             String ns = effectId.getNamespace();
             if (!"minecraft".equals(ns) && !RunicMod.MOD_ID.equals(ns)) {
-                output.withConditions(new ModLoadedCondition(ns)).accept(id, recipe, null);
+                output.withConditions(new ModLoadedCondition(ns)).accept(ResourceKey.create(Registries.RECIPE, id), recipe, null);
             } else {
-                output.accept(id, recipe, null);
+                output.accept(ResourceKey.create(Registries.RECIPE, id), recipe, null);
             }
         }
 
@@ -318,13 +325,13 @@ public final class ModRecipeProvider extends RecipeProvider {
         EtchingTableRecipe recipe = new EtchingTableRecipe(
                 base,
                 Ingredient.of(material),
-                new ItemStack(resultItem, 1),
+                new ItemStackTemplate(resultItem.asItem(), 1),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.empty()
         );
 
-        output.accept(id, recipe, null);
+        output.accept(ResourceKey.create(Registries.RECIPE, id), recipe, null);
     }
 
     // adds mythic
@@ -337,12 +344,16 @@ public final class ModRecipeProvider extends RecipeProvider {
         EtchingTableRecipe recipe = new EtchingTableRecipe(
                 base,
                 Ingredient.of(material),
-                new ItemStack(ModItems.ENHANCED_RUNE.get(), 1),
+                new ItemStackTemplate(ModItems.ENHANCED_RUNE, 1),
                 Optional.empty(),
                 Optional.empty(),
                 Optional.of(mythicId)
         );
 
-        output.accept(id, recipe, null);
+        output.accept(ResourceKey.create(Registries.RECIPE, id), recipe, null);
+    }
+
+    public static MultiRegistryBootstrap create() {
+        return RecipeProvider.asBootstrap(ModRecipeProvider::new);
     }
 }

@@ -506,103 +506,103 @@
       }
     },
     {
-      "model": "runic:item/etching/stat/attack_damage",
+      "model": "runic:item/etching/mythic",
       "predicate": {
         "runic:rune_model": 84.0
       }
     },
     {
-      "model": "runic:item/etching/stat/durability",
+      "model": "runic:item/etching/mythic",
       "predicate": {
         "runic:rune_model": 85.0
       }
     },
     {
-      "model": "runic:item/etching/stat/leeching_chance",
+      "model": "runic:item/etching/mythic",
       "predicate": {
         "runic:rune_model": 86.0
       }
     },
     {
-      "model": "runic:item/etching/stat/withering_chance",
+      "model": "runic:item/etching/mythic",
       "predicate": {
         "runic:rune_model": 87.0
       }
     },
     {
-      "model": "runic:item/etching/stat/health",
+      "model": "runic:item/etching/mythic",
       "predicate": {
         "runic:rune_model": 88.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 89.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 90.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 91.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 92.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 93.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 94.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 95.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 96.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 97.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 98.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 99.0
       }
     },
     {
-      "model": "runic:item/etching/effect/binding_curse",
+      "model": "runic:item/etching/synergy",
       "predicate": {
         "runic:rune_model": 100.0
       }

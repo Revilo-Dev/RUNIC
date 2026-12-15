@@ -6,15 +6,10 @@
     }
   ],
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
+  "base": "runic:blank_etching",
   "effect": "mysticalagriculture:mystical_enlightenment",
-  "material": {
-    "item": "minecraft:experience_bottle"
-  },
+  "material": "minecraft:experience_bottle",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   }
 }

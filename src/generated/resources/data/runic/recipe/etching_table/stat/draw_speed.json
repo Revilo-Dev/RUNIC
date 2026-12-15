@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:string"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:string",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "draw_speed"

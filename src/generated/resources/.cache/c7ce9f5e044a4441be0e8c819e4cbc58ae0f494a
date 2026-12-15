@@ -1,12 +1,36 @@
-// 1.21.1	2026-08-13T19:45:23.4015329	Item Models: runic
+// 26.3	2026-12-15T20:40:04.949516	runic-global/RUNIC item models
+a7be19ba76e3713c8af7a887517cb87289861c63 assets/runic/items/artisans_workbench.json
+7f77eb7fcb970a9db2bf516c63fdb47d069c31c6 assets/runic/items/blank_etching.json
+66abd80ac2cca30dd5cd8eaa45da75a4165a01be assets/runic/items/blank_inscription.json
+81af3cd71c8f9c0271525c8a5fb5b36dd1f47ebb assets/runic/items/cursed_inscription.json
+d763930256b6e7bf1f47ce9e24c6034dcbdfc0d2 assets/runic/items/dissonant_inscription.json
+3cbc4b7e4283e817fc4c2901165a4b54086e3017 assets/runic/items/dragon_heart.json
+07bde0c016f508cf10a4c16a7cce49c9dc9cfe4c assets/runic/items/elder_guardians_eye.json
+5decc77e5dc60ada9bded838998c3461798b2aa3 assets/runic/items/enhanced_rune.json
+7cea19b11eedbac83025836ef63fb479b1207607 assets/runic/items/etching.json
+e5aa2d048117bbfed8eae2f470105a502896fbcc assets/runic/items/etching_table.json
+04e74a072b2bcdd241e55b0687510d03dba69120 assets/runic/items/expansion_rune.json
+ec0ecce7493d4b4f180f0fe77966326717998c66 assets/runic/items/extraction_inscription.json
+e187ab2176b23a68e29da17d583e034e11960c86 assets/runic/items/nullification_rune.json
+5fae46640fd04e645fdab421e414cd64c44818a3 assets/runic/items/purification_inscription.json
+8a3895e3a614286ae7ed66b0071372526e2a4a6c assets/runic/items/relic_socket_inscription.json
+923bd50d23fad06c08d8ab39488036afeee641c2 assets/runic/items/repair_rune.json
+dd472685e601005122034272c469ceda64df1f61 assets/runic/items/reroll_inscription.json
+130fdf84358ba09346297a84c3f4db5518aa7075 assets/runic/items/resonance_inscription.json
+7b0baad6bc3bf60d1efcf798dc4ef4102e42b6f6 assets/runic/items/stabilization_inscription.json
+956f2cc1fa42ac01a2dc16bd2852ccc7ad4e37e7 assets/runic/items/tempering_inscription.json
+a4f058856b4c8771d27af684fcd779def9e85844 assets/runic/items/upgrade_rune.json
+e74bb15678cb3c29051a1513031e243ad1ff93e8 assets/runic/items/wardens_soul.json
+55a9eacea0f6239bf6161e5046855768a726b393 assets/runic/items/wild_inscription.json
+336ad9934064b407acf50f5a9b1d5bca489edd9e assets/runic/items/wither_charge.json
 8c6bce6213fe74f2e97edda311b11ea3c68e72a3 assets/runic/models/item/blank_etching.json
 a102d64c957d27075fa5fb554dcae22cef2068be assets/runic/models/item/blank_inscription.json
 099f7228c97cbd5bf5e3236d83df0d964909fe1a assets/runic/models/item/cursed_inscription.json
 c2e910b67db375c58167814295917351f08e6381 assets/runic/models/item/dissonant_inscription.json
 fe63a64c060bef6fb895b37f629942f909e34cda assets/runic/models/item/dragon_heart.json
 27c88a23d8cb07c0cd52eff13ee17351321564f4 assets/runic/models/item/elder_guardians_eye.json
-399adef90c15fd3a9e0c2da4af7195e9eee4abc1 assets/runic/models/item/enhanced_rune.json
-047389891a5c6576faa01b71edc001951ded704b assets/runic/models/item/etching.json
+19cbb7426ff97836573d4d343b83160fb54b2724 assets/runic/models/item/enhanced_rune.json
+e085819d2b048b13292d3bfa71c8d9689b37bfd0 assets/runic/models/item/etching.json
 1b6f8a48ac4cbf7841035d8fe30baa8f24a4d6b9 assets/runic/models/item/etching/effect/acrobat.json
 01967f529303b40f24dfbf832565e8426574afed assets/runic/models/item/etching/effect/aqua_affinity.json
 6ae9726d496aed27e768947e5fa25a23af5dc5fb assets/runic/models/item/etching/effect/backstabbing.json
@@ -57,6 +81,7 @@ f75e61e2eceaea5ee5ffe41b9fa983e26319a2d6 assets/runic/models/item/etching/effect
 cb53f6b08f32e967bb400e21790ed152d9f829d4 assets/runic/models/item/etching/effect/vanishing_curse.json
 8b1d1a64c86bd78c02e267dfc1a7a0d5526d5217 assets/runic/models/item/etching/effect/voltaic_shot.json
 cf9cfa8e03c753030c168cf1115e8f772fc47303 assets/runic/models/item/etching/effect/wind_burst.json
+33d49b16be3a0bbf2f344791f569a5bd7d85ac36 assets/runic/models/item/etching/mythic.json
 ef4b9706e7b1d6fcd505b8845602c8c0cef44b34 assets/runic/models/item/etching/stat/ability_power.json
 21986835e7dc1e086f3ee78a54325dedf65e4e83 assets/runic/models/item/etching/stat/aegis.json
 7a3d23a4c46fb75e00ecf84b1bae3b4494bd3060 assets/runic/models/item/etching/stat/attack_damage.json
@@ -90,6 +115,7 @@ b63c52f62f9e0bb972a6728d7a8d9f7eed417c3d assets/runic/models/item/etching/stat/t
 438610747a9ba93cae8acb6b41310af53f89b523 assets/runic/models/item/etching/stat/undead_damage.json
 613b2cf337ea9452b6fc3ce339bfd56d3170776c assets/runic/models/item/etching/stat/weakening_chance.json
 064539d85790727a57a565b6f13c1181ef6eb4ab assets/runic/models/item/etching/stat/withering_chance.json
+42e92cda30b61e0cda0f2a512b385a02e2cc6a49 assets/runic/models/item/etching/synergy.json
 0e7022959976946814cef1f7fd614a09d2a0de49 assets/runic/models/item/expansion_rune.json
 4a5fca738352779b3e873f7b40fa54f1eb08715f assets/runic/models/item/extraction_inscription.json
 8463befd7a37655f38854451d1d75b8e2443d085 assets/runic/models/item/nullification_rune.json
@@ -148,6 +174,7 @@ dc24db3f4350a542f84d4800a58f58103788f0d7 assets/runic/models/item/rune/effect/th
 17f10c6601d7c936f7ebe1f7bec571f16bbe71f6 assets/runic/models/item/rune/effect/vanishing_curse.json
 be831c4bc3f4916ab5d9363bd0a4cf69747a86bd assets/runic/models/item/rune/effect/voltaic_shot.json
 db2a37db862e91ff7b235ddcf0f600de04f4f5dd assets/runic/models/item/rune/effect/wind_burst.json
+a2ff64d9ab641c7600ed6c6f26355afa90553b5f assets/runic/models/item/rune/mythic.json
 6ab4659bdd7b3aa584dc4dc6295d7fe757ec4c7f assets/runic/models/item/rune/stat/ability_power.json
 20fcb40536c5f3ecf24077be8e4e6142208e12be assets/runic/models/item/rune/stat/aegis.json
 5293d3cbdc2e4bff6e80ce49bac876b4aba2ede5 assets/runic/models/item/rune/stat/attack_damage.json
@@ -181,6 +208,7 @@ d6273c24b3f44563c2aed6d0820a87017d4181cb assets/runic/models/item/rune/stat/stun
 0c3ea92a572fecab3d4b7487ee040574e7631206 assets/runic/models/item/rune/stat/undead_damage.json
 21b05ee1410d4ebbb2107017fda21ec54e0d8f40 assets/runic/models/item/rune/stat/weakening_chance.json
 0e256990b01bf17f7883505e1ca5a3a75ce7e2f0 assets/runic/models/item/rune/stat/withering_chance.json
+2992a1dbfda75f04770865302fb2d074c61dd25b assets/runic/models/item/rune/synergy.json
 88e26811c556fad6abe76e700e016a03feff4eb9 assets/runic/models/item/stabilization_inscription.json
 cbe7ce19d1ab18cc1a1d1c31d92d34dd5ce555f8 assets/runic/models/item/tempering_inscription.json
 787fbaa5d7f31a20f45ea6c20b63d8956bdcf581 assets/runic/models/item/upgrade_rune.json

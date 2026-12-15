@@ -1,14 +1,9 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:totem_of_undying"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:totem_of_undying",
   "mythic": "runic:mythic/ascendance",
   "result": {
-    "count": 1,
     "id": "runic:enhanced_rune"
   }
 }

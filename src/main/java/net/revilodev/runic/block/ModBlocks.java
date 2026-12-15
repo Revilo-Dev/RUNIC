@@ -1,6 +1,7 @@
 package net.revilodev.runic.block;
 
 import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -25,6 +26,7 @@ public final class ModBlocks {
     public static final DeferredHolder<Block, ArtisansWorkbench> ARTISANS_WORKBENCH =
             BLOCKS.register("artisans_workbench",
                     () -> new ArtisansWorkbench(BlockBehaviour.Properties.of()
+                            .setId(ResourceKey.create(Registries.BLOCK, RunicMod.id("artisans_workbench")))
                             .strength(5.0F)
                             .noOcclusion()
                             .sound(SoundType.STONE)));
@@ -32,16 +34,21 @@ public final class ModBlocks {
     public static final DeferredHolder<Block, EtchingTableBlock> ETCHING_TABLE =
             BLOCKS.register("etching_table",
                     () -> new EtchingTableBlock(BlockBehaviour.Properties.of()
+                            .setId(ResourceKey.create(Registries.BLOCK, RunicMod.id("etching_table")))
                             .strength(5.0F)
                             .sound(SoundType.STONE)));
 
     public static final DeferredHolder<Item, BlockItem> ARTISANS_WORKBENCH_ITEM =
             ITEMS.register("artisans_workbench",
-                    () -> new BlockItem(ARTISANS_WORKBENCH.get(), new Item.Properties()));
+                    () -> new BlockItem(ARTISANS_WORKBENCH.get(), itemProperties("artisans_workbench")));
 
     public static final DeferredHolder<Item, BlockItem> ETCHING_TABLE_ITEM =
             ITEMS.register("etching_table",
-                    () -> new BlockItem(ETCHING_TABLE.get(), new Item.Properties()));
+                    () -> new BlockItem(ETCHING_TABLE.get(), itemProperties("etching_table")));
+
+    private static Item.Properties itemProperties(String id) {
+        return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RunicMod.id(id)));
+    }
 
     public static void register(IEventBus bus) {
         BLOCKS.register(bus);

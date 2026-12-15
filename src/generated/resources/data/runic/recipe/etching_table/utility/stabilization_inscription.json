@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_inscription"
-  },
-  "material": {
-    "item": "minecraft:amethyst_shard"
-  },
+  "base": "runic:blank_inscription",
+  "material": "minecraft:amethyst_shard",
   "result": {
-    "count": 1,
     "id": "runic:stabilization_inscription"
   }
 }

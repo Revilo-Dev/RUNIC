@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:diamond"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:diamond",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "attack_damage"

@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:rabbit_foot"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:rabbit_foot",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "movement_speed"

@@ -6,22 +6,22 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.util.JsonReloadListener;
 
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Set;
 import java.util.HashMap;
 
-public final class RunicEffectEnchantmentData extends SimpleJsonResourceReloadListener {
+public final class RunicEffectEnchantmentData extends JsonReloadListener {
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     private static final String FOLDER = "runic_effects";
     private static volatile Map<Identifier, RunicEffectBehavior> behaviors = Map.of();
 
     public RunicEffectEnchantmentData() {
-        super(GSON, FOLDER);
+        super(FOLDER);
     }
 
     @Override

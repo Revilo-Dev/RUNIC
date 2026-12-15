@@ -6,15 +6,10 @@
     }
   ],
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
+  "base": "runic:blank_etching",
   "effect": "combat_roll:acrobat",
-  "material": {
-    "item": "minecraft:rabbit_foot"
-  },
+  "material": "minecraft:rabbit_foot",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   }
 }

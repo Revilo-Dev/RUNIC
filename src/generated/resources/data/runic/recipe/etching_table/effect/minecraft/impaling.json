@@ -1,14 +1,9 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
+  "base": "runic:blank_etching",
   "effect": "minecraft:impaling",
-  "material": {
-    "item": "minecraft:prismarine_shard"
-  },
+  "material": "minecraft:prismarine_shard",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   }
 }

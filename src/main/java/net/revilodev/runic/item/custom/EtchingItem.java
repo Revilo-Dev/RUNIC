@@ -30,12 +30,10 @@ public class EtchingItem extends Item {
         super(props);
     }
 
-    @Override
     public boolean isEnchantable(ItemStack stack) {
         return stack.is(ModItems.BLANK_ETCHING.get());
     }
 
-    @Override
     public int getEnchantmentValue() {
         return 10;
     }
@@ -65,7 +63,7 @@ public class EtchingItem extends Item {
             return super.applyEnchantments(stack, enchantments);
         }
         for (EnchantmentInstance enchantment : enchantments) {
-            RuneStatType stat = statTypeForTableEnchantment(enchantment.enchantment);
+            RuneStatType stat = statTypeForTableEnchantment(enchantment.enchantment());
             if (stat != null) {
                 ItemStack etching = createStatEtching(RandomSource.create(), stat);
                 if (!etching.isEmpty()) {
@@ -73,7 +71,7 @@ public class EtchingItem extends Item {
                 }
             }
 
-            ItemStack etching = createEffectEtching(enchantment.enchantment);
+            ItemStack etching = createEffectEtching(enchantment.enchantment());
             if (!etching.isEmpty()) {
                 return etching;
             }

@@ -4,17 +4,17 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.util.JsonReloadListener;
 
 import java.util.EnumMap;
 import java.util.Map;
 
-public final class RuneStatDefinitions extends SimpleJsonResourceReloadListener {
+public final class RuneStatDefinitions extends JsonReloadListener {
     private static volatile Map<RuneStatType, RuneStatDefinition> loaded = Map.of();
 
-    public RuneStatDefinitions() { super(new com.google.gson.GsonBuilder().setLenient().create(), "runic_stats"); }
+    public RuneStatDefinitions() { super("runic_stats"); }
 
     public static RuneStatDefinition get(RuneStatType type) {
         return loaded.getOrDefault(type, type.defaultDefinition());

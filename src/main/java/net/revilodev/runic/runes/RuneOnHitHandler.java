@@ -63,7 +63,7 @@ public final class RuneOnHitHandler {
                     () -> {
                         summonShockingLightning(player, target);
                         if (!applyCustomEffectOrSkip(target, SHOCK_ID, 80, 0, weapon)) {
-                            target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 1));
+                            target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 80, 1));
                         }
                     });
 
@@ -120,7 +120,7 @@ public final class RuneOnHitHandler {
         if (event.duration() <= 0) return false;
 
         ResourceKey<MobEffect> key = ResourceKey.create(Registries.MOB_EFFECT, id);
-        var holderOpt = BuiltInRegistries.MOB_EFFECT.getHolder(key);
+        var holderOpt = BuiltInRegistries.MOB_EFFECT.get(key);
         if (holderOpt.isEmpty()) {
             return false;
         }
@@ -155,12 +155,13 @@ public final class RuneOnHitHandler {
             return;
         }
 
-        LightningBolt lightning = EntityType.LIGHTNING_BOLT.create(level);
-        if (lightning == null) {
+        net.minecraft.world.entity.Entity spawned = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("lightning_bolt"))
+                .create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        if (!(spawned instanceof LightningBolt lightning)) {
             return;
         }
 
-        lightning.moveTo(target.getX(), target.getY(), target.getZ());
+        lightning.setPos(target.getX(), target.getY(), target.getZ());
         // visual only lightning
         lightning.setVisualOnly(true);
         if (player instanceof ServerPlayer serverPlayer) {

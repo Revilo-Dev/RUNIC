@@ -11,6 +11,7 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
@@ -37,7 +38,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
     public static final MapCodec<EtchingTableRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
             Ingredient.CODEC.fieldOf("base").forGetter(EtchingTableRecipe::base),
             Ingredient.CODEC.fieldOf("material").forGetter(EtchingTableRecipe::material),
-            ItemStack.CODEC.fieldOf("result").forGetter(EtchingTableRecipe::result),
+            ItemStackTemplate.CODEC.fieldOf("result").forGetter(EtchingTableRecipe::result),
             RuneStatType.CODEC.optionalFieldOf("stat").forGetter(EtchingTableRecipe::stat),
             Identifier.CODEC.optionalFieldOf("effect").forGetter(EtchingTableRecipe::effect),
             Identifier.CODEC.optionalFieldOf("mythic").forGetter(EtchingTableRecipe::mythic)
@@ -46,7 +47,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
     public static final StreamCodec<RegistryFriendlyByteBuf, EtchingTableRecipe> STREAM_CODEC = StreamCodec.composite(
             Ingredient.CONTENTS_STREAM_CODEC, EtchingTableRecipe::base,
             Ingredient.CONTENTS_STREAM_CODEC, EtchingTableRecipe::material,
-            ItemStack.STREAM_CODEC, EtchingTableRecipe::result,
+            ItemStackTemplate.STREAM_CODEC, EtchingTableRecipe::result,
             net.minecraft.network.codec.ByteBufCodecs.optional(RuneStatType.STREAM_CODEC), EtchingTableRecipe::stat,
             net.minecraft.network.codec.ByteBufCodecs.optional(Identifier.STREAM_CODEC), EtchingTableRecipe::effect,
             net.minecraft.network.codec.ByteBufCodecs.optional(Identifier.STREAM_CODEC), EtchingTableRecipe::mythic,
@@ -55,12 +56,12 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
 
     private final Ingredient base;
     private final Ingredient material;
-    private final ItemStack result;
+    private final ItemStackTemplate result;
     private final Optional<RuneStatType> stat;
     private final Optional<Identifier> effect;
     private final Optional<Identifier> mythic;
 
-    public EtchingTableRecipe(Ingredient base, Ingredient material, ItemStack result, Optional<RuneStatType> stat, Optional<Identifier> effect, Optional<Identifier> mythic) {
+    public EtchingTableRecipe(Ingredient base, Ingredient material, ItemStackTemplate result, Optional<RuneStatType> stat, Optional<Identifier> effect, Optional<Identifier> mythic) {
         this.base = base;
         this.material = material;
         this.result = result;
@@ -77,7 +78,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
         return material;
     }
 
-    public ItemStack result() {
+    public ItemStackTemplate result() {
         return result;
     }
 
@@ -127,7 +128,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
         if (mythic.isPresent() && !MythicRuneRegistry.isKnown(mythic.get())) {
             return ItemStack.EMPTY;
         }
-        ItemStack out = result.copy();
+        ItemStack out = result.create();
 
         if (stat.isPresent()) {
             RuneStats.set(out, RuneStats.singleUnrolled(stat.get()));

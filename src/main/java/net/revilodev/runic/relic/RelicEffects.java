@@ -1,6 +1,7 @@
 package net.revilodev.runic.relic;
 
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
@@ -79,7 +80,7 @@ public final class RelicEffects {
         if (relic == null) return;
 
         long now = player.level().getGameTime();
-        if (player.getPersistentData().getLong(RELIC_POWER_COOLDOWN) > now) return;
+        if (player.getPersistentData().getLongOr(RELIC_POWER_COOLDOWN, 0L) > now) return;
 
         boolean used = false;
         boolean guardianPower = false;
@@ -233,9 +234,9 @@ public final class RelicEffects {
         if (attacker != null) {
             maybeDragonHeartAura(attacker, target);
             maybeElderGuardianSlow(attacker, target);
-            maybeWitherPulse(attacker, target, event.getNewDamage());
+            maybeWitherPulse(attacker, target, event.getInflictedDamage());
         }
-        maybeWardensSoulPulse(target, event.getNewDamage());
+        maybeWardensSoulPulse(target, event.getInflictedDamage());
     }
 
     @SubscribeEvent
@@ -258,13 +259,13 @@ public final class RelicEffects {
     @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
         if (!(event.getProjectile() instanceof WitherSkull skull) || skull.level().isClientSide()) return;
-        if (!skull.getPersistentData().getBoolean(RUNIC_WITHER_SKULL)) return;
+        if (!skull.getPersistentData().getBooleanOr(RUNIC_WITHER_SKULL, false)) return;
 
         AreaEffectCloud cloud = new AreaEffectCloud(skull.level(), skull.getX(), skull.getY(), skull.getZ());
         if (skull.getOwner() instanceof LivingEntity owner) {
             cloud.setOwner(owner);
         }
-        cloud.setParticle(ParticleTypes.SMOKE);
+        cloud.setCustomParticle(ParticleTypes.SMOKE);
         cloud.setRadius(3.0F);
         cloud.setDuration(160);
         cloud.setRadiusPerTick(-cloud.getRadius() / (float) cloud.getDuration());
@@ -280,22 +281,27 @@ public final class RelicEffects {
         }
 
         if (!(event.getEntity() instanceof Guardian guardian) || guardian.level().isClientSide()) return;
-        long until = guardian.getPersistentData().getLong(GUARDIAN_BEAM_UNTIL);
+        long until = guardian.getPersistentData().getLongOr(GUARDIAN_BEAM_UNTIL, 0L);
         if (until <= 0L) return;
         guardian.setInvisible(true);
         if (guardian.level().getGameTime() >= until) {
             guardian.discard();
             return;
         }
-        if (guardian.getPersistentData().hasUUID(GUARDIAN_BEAM_OWNER) && guardian.level() instanceof ServerLevel serverLevel) {
-            ServerPlayer owner = serverLevel.getServer().getPlayerList().getPlayer(guardian.getPersistentData().getUUID(GUARDIAN_BEAM_OWNER));
+        UUID ownerId = readUuid(guardian.getPersistentData(), GUARDIAN_BEAM_OWNER);
+        if (ownerId != null && guardian.level() instanceof ServerLevel serverLevel) {
+            ServerPlayer owner = serverLevel.getServer().getPlayerList().getPlayer(ownerId);
             if (owner == null || !owner.isAlive()) {
                 guardian.discard();
                 return;
             }
             Vec3 source = owner.getEyePosition().subtract(0.0D, 0.35D, 0.0D);
             guardian.setPos(source.x, source.y, source.z);
-            UUID targetId = guardian.getPersistentData().getUUID(GUARDIAN_BEAM_TARGET);
+            UUID targetId = readUuid(guardian.getPersistentData(), GUARDIAN_BEAM_TARGET);
+            if (targetId == null) {
+                guardian.discard();
+                return;
+            }
             if (!(serverLevel.getEntity(targetId) instanceof LivingEntity target) || !target.isAlive()) {
                 guardian.discard();
                 return;
@@ -340,7 +346,9 @@ public final class RelicEffects {
         }
         int extra = rollExtraDurabilityDamage(stack, entity.getRandom());
         if (extra > 0) {
-            stack.hurtAndBreak(extra, entity, entity.getUsedItemHand() == null ? EquipmentSlot.MAINHAND : LivingEntity.getSlotForHand(entity.getUsedItemHand()));
+            EquipmentSlot slot = entity.getUsedItemHand() == net.minecraft.world.InteractionHand.OFF_HAND
+                    ? EquipmentSlot.OFFHAND : EquipmentSlot.MAINHAND;
+            stack.hurtAndBreak(extra, entity, slot);
         }
     }
 
@@ -387,7 +395,7 @@ public final class RelicEffects {
             return amount;
         }
 
-        if (target.getType().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES) || target.getMaxHealth() >= RunicConfig.wardensSoulHighHealthThreshold()) {
+        if (target.getType().builtInRegistryHolder().is(net.neoforged.neoforge.common.Tags.EntityTypes.BOSSES) || target.getMaxHealth() >= RunicConfig.wardensSoulHighHealthThreshold()) {
             return (float) (amount * (1.0D + (RunicConfig.wardensSoulBossDamageBonusPercent() / 100.0D)));
         }
         return amount;
@@ -414,7 +422,7 @@ public final class RelicEffects {
         if (attacker.getRandom().nextDouble() > RunicConfig.elderGuardiansEyeFullSetSlowChance()) {
             return;
         }
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, RunicConfig.elderGuardiansEyeFullSetSlowDurationTicks(), attacker.isUnderWater() ? 1 : 0, false, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, RunicConfig.elderGuardiansEyeFullSetSlowDurationTicks(), attacker.isUnderWater() ? 1 : 0, false, false, true));
     }
 
     private static void maybeWitherPulse(LivingEntity attacker, LivingEntity target, float damage) {
@@ -455,7 +463,7 @@ public final class RelicEffects {
         }
 
         long gameTime = wearer.level().getGameTime();
-        long cooldownUntil = wearer.getPersistentData().getLong(WARDEN_PULSE_COOLDOWN);
+        long cooldownUntil = wearer.getPersistentData().getLongOr(WARDEN_PULSE_COOLDOWN, 0L);
         if (gameTime < cooldownUntil) {
             return;
         }
@@ -492,7 +500,7 @@ public final class RelicEffects {
         if (target == null) return false;
 
         spawnGuardianBeam(player, target);
-        target.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, RELIC_POWER_CAST_TICKS + 40, 2, false, false, true));
+        target.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, RELIC_POWER_CAST_TICKS + 40, 2, false, false, true));
         player.level().playSound(null, target.blockPosition(), SoundEvents.GUARDIAN_ATTACK, SoundSource.PLAYERS, 1.0F, 1.0F);
         return true;
     }
@@ -531,7 +539,7 @@ public final class RelicEffects {
             }
         }
         player.level().playSound(null, player.blockPosition(), SoundEvents.WARDEN_SONIC_BOOM, SoundSource.PLAYERS, 3.0F, 1.0F);
-        if (target != null && target.hurt(player.damageSources().sonicBoom(player), (float) (RunicConfig.wardensSoulFullSetSonicPulseDamage() * relicPowerMultiplier(player)))) {
+        if (target != null && target.hurtOrSimulate(player.damageSources().sonicBoom(player), (float) (RunicConfig.wardensSoulFullSetSonicPulseDamage() * relicPowerMultiplier(player)))) {
             double vertical = 0.5D * (1.0D - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             double horizontal = 2.5D * (1.0D - target.getAttributeValue(Attributes.KNOCKBACK_RESISTANCE));
             target.push(direction.x() * horizontal, direction.y() * vertical, direction.z() * horizontal);
@@ -570,17 +578,20 @@ public final class RelicEffects {
 
     // spawns guardian beam
     private static void spawnGuardianBeam(ServerPlayer player, LivingEntity target) {
-        Guardian guardian = new Guardian(EntityType.GUARDIAN, player.level());
+        net.minecraft.world.entity.Entity spawned = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+                .getValue(Identifier.withDefaultNamespace("guardian"))
+                .create(player.level(), net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        if (!(spawned instanceof Guardian guardian)) return;
         Vec3 source = player.getEyePosition().subtract(0.0D, 0.35D, 0.0D);
         guardian.setPos(source.x, source.y, source.z);
         guardian.setNoAi(true);
         guardian.setNoGravity(true);
         guardian.setSilent(true);
-        guardian.setInvulnerable(true);
+        guardian.setPermanentlyInvulnerable(true);
         guardian.setInvisible(true);
         guardian.setTarget(target);
-        guardian.getPersistentData().putUUID(GUARDIAN_BEAM_OWNER, player.getUUID());
-        guardian.getPersistentData().putUUID(GUARDIAN_BEAM_TARGET, target.getUUID());
+        putUuid(guardian.getPersistentData(), GUARDIAN_BEAM_OWNER, player.getUUID());
+        putUuid(guardian.getPersistentData(), GUARDIAN_BEAM_TARGET, target.getUUID());
         guardian.getPersistentData().putLong(GUARDIAN_BEAM_UNTIL, player.level().getGameTime() + RELIC_POWER_CAST_TICKS);
         player.level().addFreshEntity(guardian);
         setGuardianBeamTarget(guardian, target.getId());
@@ -589,6 +600,20 @@ public final class RelicEffects {
     private static double relicPowerMultiplier(LivingEntity user) {
         float abilityPower = RuneStats.get(user.getMainHandItem()).get(net.revilodev.runic.stat.RuneStatType.ABILITY_POWER);
         return 1.0D + Math.min(0.35D, Math.max(0.0D, abilityPower) / 200.0D);
+    }
+
+    private static void putUuid(CompoundTag tag, String key, UUID value) {
+        tag.putString(key, value.toString());
+    }
+
+    private static UUID readUuid(CompoundTag tag, String key) {
+        return tag.getString(key).flatMap(value -> {
+            try {
+                return Optional.of(UUID.fromString(value));
+            } catch (IllegalArgumentException exception) {
+                return Optional.empty();
+            }
+        }).orElse(null);
     }
 
     private static int armorCount(LivingEntity entity, Identifier relicId) {

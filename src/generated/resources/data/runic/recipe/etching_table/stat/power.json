@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:nether_star"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:nether_star",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "power"

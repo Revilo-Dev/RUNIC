@@ -4,14 +4,18 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.input.CharacterEvent;
+import net.minecraft.client.input.KeyEvent;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.RecipeHolder;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.network.payload.PlaceEtchingRecipePayload;
 import net.revilodev.runic.recipe.EtchingTableRecipe;
@@ -45,9 +49,7 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
     private String pageText;
 
     public EtchingTableScreen(EtchingTableMenu menu, net.minecraft.world.entity.player.Inventory inv, Component title) {
-        super(menu, inv, title);
-        this.imageWidth = 176;
-        this.imageHeight = 166;
+        super(menu, inv, title, 176, 166);
         this.titleLabelX = 40;
         this.titleLabelY = 20;
         this.inventoryLabelX = 8;
@@ -184,55 +186,23 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
 
     private void selectRecipe(RecipeHolder<EtchingTableRecipe> holder) {
         this.ghostRecipe = holder;
-        PacketDistributor.sendToServer(new PlaceEtchingRecipePayload(holder.id()));
+        ClientPacketDistributor.sendToServer(new PlaceEtchingRecipePayload(holder.id().identifier()));
     }
 
     @Override
-    protected void renderBg(GuiGraphicsExtractor gg, float partialTick, int mouseX, int mouseY) {
-        gg.blit(TEX, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 176, 166);
+    public void extractContents(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+        gg.blit(RenderPipelines.GUI_TEXTURED, TEX, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 176, 166);
     }
 
     @Override
-    public void render(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
-        super.render(gg, mouseX, mouseY, partialTick);
-
-        gg.pose().pushPose();
-        gg.pose().translate(0, 0, 300);
+    public void extractRenderState(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+        super.extractRenderState(gg, mouseX, mouseY, partialTick);
         renderGhostRecipe(gg);
-        gg.pose().popPose();
-
-        if (this.recipeBookVisible) {
-            gg.pose().pushPose();
-            gg.pose().translate(0, 0, 700);
-
-            int sx = this.searchBox.getX();
-            int sy = this.searchBox.getY();
-            int sw = this.searchBox.getWidth();
-            int sh = this.searchBox.getHeight();
-
-            gg.fill(sx - 2, sy - 2, sx + sw + 2, sy + sh + 2, 0xFF3A3A3A);
-            gg.fill(sx - 1, sy - 1, sx + sw + 1, sy + sh + 1, 0xFF000000);
-
-            this.searchBox.render(gg, mouseX, mouseY, partialTick);
-            this.craftableToggle.render(gg, mouseX, mouseY, partialTick);
-            if (this.pageBack.visible) this.pageBack.render(gg, mouseX, mouseY, partialTick);
-            if (this.pageForward.visible) this.pageForward.render(gg, mouseX, mouseY, partialTick);
-
-            if (this.pageText != null) {
-                gg.text(this.font, this.pageText, this.pageTextX, this.pageTextY, 0xFFFFFFFF, false);
-            }
-
-            gg.pose().popPose();
-        }
-
-        gg.pose().pushPose();
-        gg.pose().translate(0, 0, 1000);
-        this.setTooltipForNextFrame(gg, mouseX, mouseY);
-        gg.pose().popPose();
+        if (this.pageText != null) gg.text(this.font, this.pageText, this.pageTextX, this.pageTextY, 0xFFFFFFFF, false);
     }
 
     @Override
-    protected void setTooltipForNextFrame(GuiGraphicsExtractor gg, int mouseX, int mouseY) {
+    protected void extractTooltip(GuiGraphicsExtractor gg, int mouseX, int mouseY) {
         if (this.recipeBookVisible) {
             Component name = this.recipeBook.getHoveredRecipeName();
             ItemStack hovered = this.recipeBook.getHoveredStack();
@@ -243,7 +213,7 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
                 gg.setTooltipForNextFrame(this.font, hovered, mouseX, mouseY);
             }
         }
-        super.setTooltipForNextFrame(gg, mouseX, mouseY);
+        super.extractTooltip(gg, mouseX, mouseY);
     }
 
     private void renderGhostRecipe(GuiGraphicsExtractor gg) {
@@ -270,36 +240,36 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
     }
 
     private static ItemStack firstStack(Ingredient ing) {
-        ItemStack[] items = ing.getItems();
-        if (items.length == 0) return ItemStack.EMPTY;
-        return items[0].copy();
+        return ing.items().findFirst().map(holder -> new ItemStack(holder.value())).orElse(ItemStack.EMPTY);
     }
 
     @Override
-    public boolean keyPressed(int keyCode, int scanCode, int modifiers) {
+    public boolean keyPressed(KeyEvent event) {
         if (this.recipeBookVisible && this.searchBox.isFocused()
-                && this.minecraft.options.keyInventory.matches(keyCode, scanCode)) {
+                && this.minecraft.options.keyInventory.matches(event)) {
             return true;
         }
 
         if (this.recipeBookVisible && this.searchBox.isFocused()) {
-            if (this.searchBox.keyPressed(keyCode, scanCode, modifiers)) return true;
+            if (this.searchBox.keyPressed(event)) return true;
         }
 
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return super.keyPressed(event);
     }
 
     @Override
-    public boolean charTyped(char codePoint, int modifiers) {
+    public boolean charTyped(CharacterEvent event) {
         if (this.recipeBookVisible && this.searchBox.isFocused()) {
-            if (this.searchBox.charTyped(codePoint, modifiers)) return true;
+            if (this.searchBox.charTyped(event)) return true;
         }
-        return super.charTyped(codePoint, modifiers);
+        return super.charTyped(event);
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
-        boolean handled = super.mouseClicked(mouseX, mouseY, button);
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
+        boolean handled = super.mouseClicked(event, doubleClick);
 
         if (button == 0) {
             if (this.recipeBookVisible) {
@@ -328,9 +298,9 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
     }
 
     @Override
-    public void resize(Minecraft minecraft, int width, int height) {
+    public void resize(int width, int height) {
         String keep = this.searchBox == null ? "" : this.searchBox.getValue();
-        super.resize(minecraft, width, height);
+        super.resize(width, height);
         if (this.searchBox != null) this.searchBox.setValue(keep);
         if (this.recipeBook != null) this.recipeBook.setSearch(keep);
         updateLayout();

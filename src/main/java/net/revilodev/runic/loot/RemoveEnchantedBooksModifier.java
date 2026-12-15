@@ -17,12 +17,18 @@ import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
 import net.neoforged.neoforge.common.loot.LootModifier;
 import net.revilodev.runic.RunicConfig;
 
+import java.util.Optional;
+
 public class RemoveEnchantedBooksModifier extends LootModifier {
     public static final MapCodec<RemoveEnchantedBooksModifier> CODEC =
             RecordCodecBuilder.mapCodec(inst -> codecStart(inst).apply(inst, RemoveEnchantedBooksModifier::new));
 
     public RemoveEnchantedBooksModifier(LootItemCondition[] conditions) {
-        super(conditions);
+        this(Optional.empty(), IGlobalLootModifier.DEFAULT_PRIORITY);
+    }
+
+    public RemoveEnchantedBooksModifier(Optional<Holder<LootItemCondition>> condition, int priority) {
+        super(condition, priority);
     }
 
     @Override

@@ -15,6 +15,7 @@ group = mod_group_id
 sourceSets.main.resources {
     srcDir('src/generated/resources')
     exclude("**/*.bbmodel")
+    exclude("**/*.aseprite")
     exclude("src/generated/**/.cache")
 }
 
@@ -33,10 +34,6 @@ def runicTlsProperties = [:]
  'javax.net.ssl.trustStoreType', 'javax.net.ssl.trustStoreProvider'].each { key ->
     def value = System.getProperty(key)
     if (value != null) runicTlsProperties[key] = value
-}
-
-tasks.withType(JavaExec).configureEach {
-    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } } as org.gradle.process.CommandLineArgumentProvider)
 }
 
 tasks.withType(Test).configureEach {
@@ -64,7 +61,7 @@ neoForge {
         }
 
         data {
-            clientData()
+            serverData()
             programArguments.addAll '--mod', project.mod_id, '--all',
                     '--output', file('src/generated/resources/').getAbsolutePath(),
                     '--existing', file('src/main/resources/').getAbsolutePath()
@@ -84,8 +81,25 @@ neoForge {
     }
 }
 
+def neoForgeJavaLauncher = javaToolchains.launcherFor {
+    languageVersion = JavaLanguageVersion.of(25)
+}
+
+tasks.withType(JavaExec).configureEach {
+    javaLauncher = neoForgeJavaLauncher
+    executable = neoForgeJavaLauncher.get().executablePath.asFile.absolutePath
+    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } } as org.gradle.process.CommandLineArgumentProvider)
+}
+
 configurations {
     runtimeClasspath.extendsFrom localRuntime
+}
+
+sourceSets {
+    test {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
 }
 
 dependencies {

@@ -62,7 +62,7 @@ public final class GearTooltips {
         }
         stripAllEnchantmentLines(stack, tooltip);
 
-        boolean showDetails = Screen.hasControlDown();
+        boolean showDetails = net.minecraft.client.Minecraft.getInstance().hasControlDown();
 
         RuneStats stats = RuneStats.get(stack);
         boolean hasRunicStats = stats != null && !stats.isEmpty();
@@ -250,7 +250,7 @@ public final class GearTooltips {
                 out.add(Component.literal(String.format(Locale.ROOT,
                         "  %d rune(s); next contributes %.1f%% of its roll. Each uses a slot.",
                         count, net.revilodev.runic.stat.RuneStacking.multiplier(count) * 100)).withStyle(ChatFormatting.GRAY));
-                if (I18n.exists(descKey)) {
+                if (net.minecraft.locale.Language.getInstance().has(descKey)) {
                     out.add(Component.literal("  ")
                             .append(Component.translatable(descKey).withStyle(ChatFormatting.DARK_GRAY)));
                 } else {
@@ -292,7 +292,7 @@ public final class GearTooltips {
         addEnchantments(ordered, stored);
 
         List<Component> out = new ArrayList<>();
-        boolean showAll = Screen.hasAltDown();
+        boolean showAll = net.minecraft.client.Minecraft.getInstance().hasAltDown();
         int shown = 0;
         for (EnchLine e : ordered.values()) {
             if (!showAll && shown >= ENCHANT_TOOLTIP_PREVIEW_LIMIT) break;
@@ -307,7 +307,7 @@ public final class GearTooltips {
 
             if (showDetails) {
                 String descKey = descriptionKey(e.id);
-                if (descKey != null && I18n.exists(descKey)) {
+                if (descKey != null && net.minecraft.locale.Language.getInstance().has(descKey)) {
                     out.add(Component.literal("  ")
                             .append(Component.translatable(descKey).withStyle(ChatFormatting.DARK_GRAY)));
                 }

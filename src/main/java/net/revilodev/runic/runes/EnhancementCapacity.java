@@ -57,7 +57,7 @@ public final class EnhancementCapacity {
         int total = 0;
         for (var entry : enchantments.entrySet()) {
             var key = entry.getKey().unwrapKey();
-            if (key.isPresent()) total += cost(key.get().location().toString(), entry.getIntValue() * 10);
+            if (key.isPresent()) total += cost(key.get().identifier().toString(), entry.getIntValue() * 10);
         }
         return total;
     }

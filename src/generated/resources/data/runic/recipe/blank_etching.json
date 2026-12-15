@@ -1,21 +1,15 @@
 {
   "type": "minecraft:crafting_shaped",
-  "category": "misc",
   "key": {
-    "L": {
-      "item": "minecraft:lapis_lazuli"
-    },
-    "S": {
-      "item": "minecraft:stone"
-    }
+    "L": "minecraft:lapis_lazuli",
+    "S": "minecraft:stone"
   },
   "pattern": [
     "SSS",
-    "SSS",
-    "SLS"
+    "SLS",
+    "SSS"
   ],
   "result": {
-    "count": 1,
     "id": "runic:blank_etching"
   }
 }

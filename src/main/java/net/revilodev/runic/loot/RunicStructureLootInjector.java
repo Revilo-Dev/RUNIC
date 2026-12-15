@@ -39,6 +39,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 
 public class RunicStructureLootInjector extends LootModifier {
     public static final float DEFAULT_RUNE_CHANCE = 0.35F;
@@ -57,7 +58,12 @@ public class RunicStructureLootInjector extends LootModifier {
     private final int maxLevel;
 
     public RunicStructureLootInjector(LootItemCondition[] conditions, float runeChance, float armorChance, int minLevel, int maxLevel) {
-        super(conditions);
+        this(Optional.empty(), IGlobalLootModifier.DEFAULT_PRIORITY, runeChance, armorChance, minLevel, maxLevel);
+    }
+
+    public RunicStructureLootInjector(Optional<Holder<LootItemCondition>> condition, int priority,
+                                      float runeChance, float armorChance, int minLevel, int maxLevel) {
+        super(condition, priority);
         this.runeChance = runeChance;
         this.armorChance = armorChance;
         this.minLevel = minLevel;
@@ -75,7 +81,7 @@ public class RunicStructureLootInjector extends LootModifier {
             return generated;
         }
 
-        if (ctx.getParamOrNull(LootContextParams.BLOCK_STATE) != null) {
+        if (ctx.hasParameter(LootContextParams.BLOCK_STATE)) {
             return generated;
         }
 

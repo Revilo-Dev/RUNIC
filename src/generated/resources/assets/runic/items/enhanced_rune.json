@@ -1,0 +1,719 @@
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "entries": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/attack_damage"
+        },
+        "threshold": 1.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/attack_range"
+        },
+        "threshold": 2.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/attack_speed"
+        },
+        "threshold": 3.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/blast_resistance"
+        },
+        "threshold": 4.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/bleeding_chance"
+        },
+        "threshold": 5.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/draw_speed"
+        },
+        "threshold": 6.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/durability"
+        },
+        "threshold": 7.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/fall_reduction"
+        },
+        "threshold": 8.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/fire_resistance"
+        },
+        "threshold": 9.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/flame_chance"
+        },
+        "threshold": 10.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/freezing_chance"
+        },
+        "threshold": 11.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/health"
+        },
+        "threshold": 12.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/aegis"
+        },
+        "threshold": 13.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/blocking"
+        },
+        "threshold": 13.5
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/jump_height"
+        },
+        "threshold": 14.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/knockback_resistance"
+        },
+        "threshold": 15.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/leeching_chance"
+        },
+        "threshold": 16.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/mining_speed"
+        },
+        "threshold": 17.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/movement_speed"
+        },
+        "threshold": 18.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/nether_damage"
+        },
+        "threshold": 19.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/poison_chance"
+        },
+        "threshold": 20.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/power"
+        },
+        "threshold": 21.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/projectile_resistance"
+        },
+        "threshold": 22.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/resistance"
+        },
+        "threshold": 23.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/shocking_chance"
+        },
+        "threshold": 24.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/stun_chance"
+        },
+        "threshold": 25.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/sweeping_range"
+        },
+        "threshold": 26.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/fangs"
+        },
+        "threshold": 27.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/toughness"
+        },
+        "threshold": 28.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/undead_damage"
+        },
+        "threshold": 29.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/stone_skin"
+        },
+        "threshold": 30.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/weakening_chance"
+        },
+        "threshold": 31.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/withering_chance"
+        },
+        "threshold": 32.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/acrobat"
+        },
+        "threshold": 33.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/backstabbing"
+        },
+        "threshold": 34.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/binding_curse"
+        },
+        "threshold": 35.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/blocking"
+        },
+        "threshold": 36.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/breach"
+        },
+        "threshold": 37.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/capacity"
+        },
+        "threshold": 38.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/catalysis"
+        },
+        "threshold": 39.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/channeling"
+        },
+        "threshold": 40.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/chill_aura"
+        },
+        "threshold": 41.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/density"
+        },
+        "threshold": 42.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/destruction"
+        },
+        "threshold": 43.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/discharge"
+        },
+        "threshold": 44.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/ensnaring"
+        },
+        "threshold": 45.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/fire_react"
+        },
+        "threshold": 46.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/flame"
+        },
+        "threshold": 47.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/fortune"
+        },
+        "threshold": 48.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/frost_walker"
+        },
+        "threshold": 49.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/ground_slam"
+        },
+        "threshold": 50.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/impaling"
+        },
+        "threshold": 51.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/infinity"
+        },
+        "threshold": 52.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/lolths_curse"
+        },
+        "threshold": 53.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/longfooted"
+        },
+        "threshold": 54.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/looting"
+        },
+        "threshold": 55.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/loyalty"
+        },
+        "threshold": 56.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/luck_of_the_sea"
+        },
+        "threshold": 57.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/lure"
+        },
+        "threshold": 58.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/mending"
+        },
+        "threshold": 59.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/multi_roll"
+        },
+        "threshold": 60.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/mystical_enlightenment"
+        },
+        "threshold": 61.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/piercing"
+        },
+        "threshold": 62.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/potato_recovery"
+        },
+        "threshold": 63.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/purification"
+        },
+        "threshold": 64.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/renewal"
+        },
+        "threshold": 65.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/respiration"
+        },
+        "threshold": 66.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/riptide"
+        },
+        "threshold": 67.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/sculk_smite"
+        },
+        "threshold": 68.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/silk_touch"
+        },
+        "threshold": 69.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/soul_siphoner"
+        },
+        "threshold": 70.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/soul_speed"
+        },
+        "threshold": 71.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/stasis"
+        },
+        "threshold": 72.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/swift_sneak"
+        },
+        "threshold": 73.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/thorns"
+        },
+        "threshold": 74.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/vanishing_curse"
+        },
+        "threshold": 75.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/voltaic_shot"
+        },
+        "threshold": 76.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/wind_burst"
+        },
+        "threshold": 77.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/multishot"
+        },
+        "threshold": 78.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/punch"
+        },
+        "threshold": 79.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/aqua_affinity"
+        },
+        "threshold": 80.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/depth_strider"
+        },
+        "threshold": 81.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/effect/feather_falling"
+        },
+        "threshold": 82.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/stat/ability_power"
+        },
+        "threshold": 83.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/mythic"
+        },
+        "threshold": 84.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/mythic"
+        },
+        "threshold": 85.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/mythic"
+        },
+        "threshold": 86.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/mythic"
+        },
+        "threshold": 87.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/mythic"
+        },
+        "threshold": 88.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 89.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 90.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 91.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 92.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 93.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 94.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 95.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 96.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 97.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 98.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 99.0
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "runic:item/rune/synergy"
+        },
+        "threshold": 100.0
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "runic:item/enhanced_rune"
+    },
+    "property": "runic:rune_model"
+  }
+}

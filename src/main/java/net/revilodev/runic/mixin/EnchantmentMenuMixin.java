@@ -34,9 +34,9 @@ abstract class EnchantmentMenuMixin {
 
     @Redirect(
             method = "quickMoveStack",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;is(Lnet/minecraft/world/item/Item;)Z")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/ItemStack;is(Ljava/lang/Object;)Z")
     )
-    private boolean runic$quickMoveEnchantingResources(ItemStack stack, net.minecraft.world.item.Item item) {
+    private boolean runic$quickMoveEnchantingResources(ItemStack stack, Object item) {
         return item == Items.LAPIS_LAZULI && EnchantingResource.isValid(stack);
     }
 

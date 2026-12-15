@@ -4,6 +4,8 @@ package net.revilodev.runic.screen.custom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.InputWithModifiers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.revilodev.runic.RunicMod;
@@ -30,18 +32,18 @@ public final class ForgeButton extends AbstractButton {
     }
 
     @Override
-    public void onPress() {
+    public void onPress(InputWithModifiers input) {
         if (!canForge) { rejectedAt = System.currentTimeMillis(); return; }
         if (this.active && onPress != null) onPress.run();
     }
 
     @Override
-    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+    protected void extractContents(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         boolean hovered = this.isMouseOver(mouseX, mouseY);
         long elapsed = System.currentTimeMillis() - rejectedAt;
         boolean rejected = elapsed < 400;
         int shake = rejected ? (int) Math.round(Math.sin(elapsed * 0.09) * 3 * (1 - elapsed / 400.0)) : 0;
-        gg.blit(rejected ? TEX_UNAVAILABLE : !canForge ? TEX_DISABLED : hovered ? TEX_H : TEX,
+        gg.blit(RenderPipelines.GUI_TEXTURED, rejected ? TEX_UNAVAILABLE : !canForge ? TEX_DISABLED : hovered ? TEX_H : TEX,
                 getX() + shake, getY(), 0, 0, this.width, this.height, this.width, this.height);
     }
 

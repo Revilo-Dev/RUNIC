@@ -126,7 +126,9 @@ public final class EtchingTableMenu extends AbstractContainerMenu {
 
         EtchingTableInput in = new EtchingTableInput(base, mat);
         Optional<RecipeHolder<EtchingTableRecipe>> match =
-                level.getRecipeManager().getRecipeFor(ModRecipeTypes.ETCHING_TABLE.get(), in, level);
+                level.recipeAccess() instanceof net.minecraft.world.item.crafting.RecipeManager manager
+                        ? manager.getRecipeFor(ModRecipeTypes.ETCHING_TABLE.get(), in, level)
+                        : Optional.empty();
 
         if (match.isPresent()) {
             EtchingTableRecipe recipe = match.get().value();
@@ -263,7 +265,7 @@ public final class EtchingTableMenu extends AbstractContainerMenu {
         ItemStack toReturn = cur.copy();
         slot.set(ItemStack.EMPTY);
         if (!player.getInventory().add(toReturn)) {
-            player.drop(toReturn, false);
+            player.drop(toReturn, false, net.minecraft.util.Prediction.SERVER_ONLY);
         }
     }
 

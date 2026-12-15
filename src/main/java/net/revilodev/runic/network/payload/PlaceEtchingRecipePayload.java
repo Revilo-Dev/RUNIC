@@ -29,7 +29,8 @@ public record PlaceEtchingRecipePayload(Identifier recipeId) implements CustomPa
             if (!(ctx.player() instanceof ServerPlayer sp)) return;
             if (!(sp.containerMenu instanceof EtchingTableMenu menu)) return;
 
-            Optional<? extends net.minecraft.world.item.crafting.RecipeHolder<?>> any = sp.level().getRecipeManager().byKey(payload.recipeId());
+            Optional<? extends net.minecraft.world.item.crafting.RecipeHolder<?>> any = sp.level().recipeAccess().byKey(
+                    net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, payload.recipeId()));
             if (any.isEmpty()) return;
 
             net.minecraft.world.item.crafting.RecipeHolder<?> h = any.get();

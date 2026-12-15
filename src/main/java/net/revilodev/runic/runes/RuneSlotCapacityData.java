@@ -11,7 +11,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
+import net.revilodev.runic.util.JsonReloadListener;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.GsonHelper;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -28,7 +28,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 
-public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener {
+public final class RuneSlotCapacityData extends JsonReloadListener {
     // permissive parser for datapack json
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     private static final String FOLDER = "rune_slots";
@@ -41,7 +41,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
     private static Map<TagKey<Item>, String> TAG_TYPES = new HashMap<>();
 
     public RuneSlotCapacityData() {
-        super(GSON, FOLDER);
+        super(FOLDER);
     }
 
     @Override
@@ -193,8 +193,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             RunicMod.LOGGER.warn("RuneSlots: unknown item '{}' in {}", itemId, source);
             return;
         }
-        Item item = BuiltInRegistries.ITEM.get(itemId);
-        map.put(item, Math.max(0, slots));
+        BuiltInRegistries.ITEM.get(itemId).ifPresent(holder -> map.put(holder.value(), Math.max(0, slots)));
     }
 
     // validate item types against the registry
@@ -203,7 +202,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             RunicMod.LOGGER.warn("RuneSlots: unknown item '{}' in {}", itemId, source);
             return;
         }
-        map.put(BuiltInRegistries.ITEM.get(itemId), type);
+        BuiltInRegistries.ITEM.get(itemId).ifPresent(holder -> map.put(holder.value(), type));
     }
 
     private static TagKey<Item> itemTag(Identifier id) {
@@ -297,26 +296,25 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
 
 
     private static String classify(Item item) {
-        // vanilla item classes first
-        if (item instanceof ArmorItem armor) {
-            return switch (armor.getType()) {
-                case HELMET -> "helmet";
-                case CHESTPLATE -> "chestplate";
-                case LEGGINGS -> "leggings";
-                case BOOTS -> "boots";
-                default -> null;
-            };
+        Identifier id = BuiltInRegistries.ITEM.getKey(item);
+        if (id != null) {
+            String path = id.getPath();
+            if (path.endsWith("_helmet") || path.equals("turtle_helmet")) return "helmet";
+            if (path.endsWith("_chestplate")) return "chestplate";
+            if (path.endsWith("_leggings")) return "leggings";
+            if (path.endsWith("_boots")) return "boots";
+            if (path.endsWith("_sword")) return "sword";
+            if (path.endsWith("_pickaxe")) return "pickaxe";
+            if (path.endsWith("_axe")) return "axe";
+            if (path.endsWith("_shovel")) return "shovel";
+            if (path.endsWith("_hoe")) return "hoe";
+            if (path.equals("elytra")) return "elytra";
+            if (path.equals("fishing_rod")) return "fishing_rod";
         }
-        if (item instanceof SwordItem) return "sword";
-        if (item instanceof PickaxeItem) return "pickaxe";
-        if (item instanceof AxeItem) return "axe";
-        if (item instanceof ShovelItem) return "shovel";
-        if (item instanceof HoeItem) return "hoe";
         if (item instanceof BowItem) return "bow";
         if (item instanceof CrossbowItem) return "crossbow";
         if (item instanceof ShieldItem) return "shield";
         if (item instanceof TridentItem) return "trident";
-        if (item instanceof ElytraItem) return "elytra";
         if (item instanceof FishingRodItem) return "fishing_rod";
         return null;
     }
@@ -443,8 +441,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
                 return;
             }
             // skip unknown ids on the client
-            Item item = BuiltInRegistries.ITEM.get(id);
-            rebuilt.put(item, Math.max(0, v));
+            BuiltInRegistries.ITEM.get(id).ifPresent(holder -> rebuilt.put(holder.value(), Math.max(0, v)));
         });
 
         // tag capacities rebuild by location
@@ -456,7 +453,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
         itemTypes.forEach((id, type) -> {
             String normalized = normalizeType(type);
             if (normalized != null && BuiltInRegistries.ITEM.containsKey(id)) {
-                rebuiltItemTypes.put(BuiltInRegistries.ITEM.get(id), normalized);
+                BuiltInRegistries.ITEM.get(id).ifPresent(holder -> rebuiltItemTypes.put(holder.value(), normalized));
             }
         });
 

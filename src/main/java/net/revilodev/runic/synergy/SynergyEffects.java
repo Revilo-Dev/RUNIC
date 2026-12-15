@@ -3,6 +3,8 @@ package net.revilodev.runic.synergy;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
@@ -72,7 +74,7 @@ public final class SynergyEffects {
         data.putInt(FROZEN_LEVEL, clampedLevel);
         data.putLong(FROZEN_PHASE_END, target.level().getGameTime() + duration);
         if (attacker != null) {
-            data.putUUID(FROZEN_SOURCE, attacker.getUUID());
+            markUuid(data, FROZEN_SOURCE, attacker.getUUID());
         } else {
             data.remove(FROZEN_SOURCE);
         }
@@ -81,7 +83,7 @@ public final class SynergyEffects {
 
     public static boolean isFrozenOrChilled(LivingEntity target) {
         if (target == null) return false;
-        return frozenState(target) != null || target.hasEffect(MobEffects.MOVEMENT_SLOWDOWN);
+        return frozenState(target) != null || target.hasEffect(MobEffects.SLOWNESS);
     }
 
     public static boolean isIcebound(LivingEntity target) {
@@ -100,7 +102,7 @@ public final class SynergyEffects {
     }
 
     public static boolean isInternalDamage(LivingEntity entity) {
-        return entity != null && entity.getPersistentData().getBoolean(INTERNAL_DAMAGE);
+        return entity != null && entity.getPersistentData().getBooleanOr(INTERNAL_DAMAGE, false);
     }
 
     public static void onWeaponAttack(Player attacker, LivingEntity target, ItemStack weapon, float baseDamage) {
@@ -137,7 +139,7 @@ public final class SynergyEffects {
         long now = attacker.level().getGameTime();
         if (has(weapon, SynergyRegistry.EXECUTIONERS_FURY)) {
             double ratio = target.getMaxHealth() <= 0.0F ? 1.0D : target.getHealth() / target.getMaxHealth();
-            if (ratio <= 0.10D || attacker.getPersistentData().getLong(FURY_UNTIL) > now) {
+            if (ratio <= 0.10D || attacker.getPersistentData().getLongOr(FURY_UNTIL, 0L) > now) {
                 out *= (float) (1.0D + RunicConfig.executionersFuryDamageBonusPercent()
                         * pairScale(weapon, RuneStatType.ATTACK_DAMAGE, RuneStatType.WEAKENING_CHANCE));
             }
@@ -165,11 +167,11 @@ public final class SynergyEffects {
 
         CompoundTag data = target.getPersistentData();
         long now = target.level().getGameTime();
-        if (data.getLong(JUGGERNAUT_COOLDOWN) > now) return;
+        if (data.getLongOr(JUGGERNAUT_COOLDOWN, 0L) > now) return;
 
         data.putLong(JUGGERNAUT_COOLDOWN, now + RunicConfig.juggernautCooldownTicks());
         int amplifier = RunicConfig.juggernautArmorBonus() >= 4.0D ? 1 : 0;
-        target.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,
+        target.addEffect(new MobEffectInstance(MobEffects.RESISTANCE,
                 RunicConfig.juggernautDurationTicks(), amplifier, false, false, true));
     }
 
@@ -177,14 +179,14 @@ public final class SynergyEffects {
     public static void onLivingDeath(LivingEntity target, DamageSource source) {
         if (target == null || target.level().isClientSide()) return;
         CompoundTag data = target.getPersistentData();
-        if (data.hasUUID(BLOODFIRE_MARK)) {
+        if (uuidFrom(data, BLOODFIRE_MARK) != null) {
             spawnBloodfireDeathParticles(target);
             LivingEntity bloodfireAttacker = resolveMarkedSource(target, BLOODFIRE_MARK);
             if (bloodfireAttacker instanceof Player player) {
                 spreadBloodfireOnDeath(player, target);
             }
         }
-        if (data.hasUUID(VENOM_BURST_MARK) && target.hasEffect(MobEffects.POISON)) {
+        if (uuidFrom(data, VENOM_BURST_MARK) != null && target.hasEffect(MobEffects.POISON)) {
             spawnVenomBurstDeathEffect(target, resolveMarkedSource(target, VENOM_BURST_MARK));
         }
         clearFrozenState(target);
@@ -196,13 +198,13 @@ public final class SynergyEffects {
         if (markedFor(data, EXECUTION_MARK, attackerId)) {
             attacker.getPersistentData().putLong(FURY_UNTIL,
                     attacker.level().getGameTime() + RunicConfig.executionersFuryDurationTicks());
-            attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,
+            attacker.addEffect(new MobEffectInstance(MobEffects.STRENGTH,
                     RunicConfig.executionersFuryDurationTicks(), 0, false, false, true));
         }
 
         if (markedFor(data, REAPER_MARK, attackerId)) {
             attacker.heal((float) RunicConfig.reaperHealAmount());
-            attacker.addEffect(new MobEffectInstance(MobEffects.DIG_SPEED,
+            attacker.addEffect(new MobEffectInstance(MobEffects.HASTE,
                     RunicConfig.reaperDurationTicks(), 0, false, false, true));
         }
 
@@ -210,7 +212,7 @@ public final class SynergyEffects {
             applySoulburn(attacker, target);
         }
 
-        int charges = data.getInt(TEMPEST_CHARGE);
+        int charges = data.getIntOr(TEMPEST_CHARGE, 0);
         if (charges > 0) {
             applyTempestDeathTransfer(attacker, target, charges);
         }
@@ -227,7 +229,6 @@ public final class SynergyEffects {
 
         if (state.phase() == 1) {
             entity.setDeltaMovement(0.0D, 0.0D, 0.0D);
-            entity.hurtMarked = true;
         }
 
         if (entity.level().getGameTime() >= state.endsAt()) {
@@ -269,7 +270,7 @@ public final class SynergyEffects {
         if (!isFrozenOrChilled(target)) return;
         long now = target.level().getGameTime();
         CompoundTag data = target.getPersistentData();
-        if (data.getLong(SHATTER_COOLDOWN) > now) return;
+        if (data.getLongOr(SHATTER_COOLDOWN, 0L) > now) return;
         data.putLong(SHATTER_COOLDOWN, now + RunicConfig.shatterCooldownTicks());
 
         float damage = SynergyDamage.shatter(baseDamage, RunicConfig.shatterDamageMultiplier(),
@@ -307,7 +308,7 @@ public final class SynergyEffects {
         if (!isFrozenOrChilled(target)) return;
         long now = target.level().getGameTime();
         CompoundTag data = target.getPersistentData();
-        if (data.getLong(ICE_PRISON_COOLDOWN) > now) return;
+        if (data.getLongOr(ICE_PRISON_COOLDOWN, 0L) > now) return;
         data.putLong(ICE_PRISON_COOLDOWN, now + RunicConfig.icePrisonCooldownTicks());
 
         for (LivingEntity nearby : nearbyHostiles(attacker, target, RunicConfig.icePrisonRadius() * synergyMultiplier(weapon))) {
@@ -330,8 +331,8 @@ public final class SynergyEffects {
 
     private static void applyTempest(Player attacker, LivingEntity target, ItemStack weapon, float baseDamage) {
         CompoundTag data = attacker.getPersistentData();
-        int hits = data.getInt(TEMPEST_HITS) + 1;
-        target.getPersistentData().putInt(TEMPEST_CHARGE, target.getPersistentData().getInt(TEMPEST_CHARGE) + 1);
+        int hits = data.getIntOr(TEMPEST_HITS, 0) + 1;
+        target.getPersistentData().putInt(TEMPEST_CHARGE, target.getPersistentData().getIntOr(TEMPEST_CHARGE, 0) + 1);
         if (hits < RunicConfig.tempestHitsRequired()) {
             data.putInt(TEMPEST_HITS, hits);
             return;
@@ -343,7 +344,7 @@ public final class SynergyEffects {
         for (LivingEntity nearby : nearbyHostiles(attacker, target, RunicConfig.tempestRadius() * synergyMultiplier(weapon))) {
             if (left-- <= 0) break;
             dealInternal(attacker, nearby, damage);
-            nearby.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 1, false, false, true));
+            nearby.addEffect(new MobEffectInstance(MobEffects.SLOWNESS, 40, 1, false, false, true));
         }
     }
 
@@ -351,15 +352,15 @@ public final class SynergyEffects {
         boolean critical = attacker.fallDistance > 0.0F && !attacker.onGround() && !attacker.isInWater() && !attacker.hasEffect(MobEffects.BLINDNESS) && !attacker.isPassenger();
         if (!critical) return;
         CompoundTag data = attacker.getPersistentData();
-        int hits = data.getInt(BERSERK_HITS) + 1;
+        int hits = data.getIntOr(BERSERK_HITS, 0) + 1;
         if (hits < Math.max(3, RunicConfig.berserkHitsRequired())) {
             data.putInt(BERSERK_HITS, hits);
             return;
         }
         data.putInt(BERSERK_HITS, hits);
-        attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,
+        attacker.addEffect(new MobEffectInstance(MobEffects.SPEED,
                 RunicConfig.berserkDurationTicks(), 2, false, false, true));
-        attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST,
+        attacker.addEffect(new MobEffectInstance(MobEffects.STRENGTH,
                 RunicConfig.berserkDurationTicks(), 2, false, false, true));
         data.remove(BERSERK_HITS);
     }
@@ -416,7 +417,7 @@ public final class SynergyEffects {
     private static void applySoulburn(LivingEntity attacker, LivingEntity target) {
         long now = target.level().getGameTime();
         CompoundTag data = attacker.getPersistentData();
-        if (data.getLong(SOULBURN_COOLDOWN) > now) return;
+        if (data.getLongOr(SOULBURN_COOLDOWN, 0L) > now) return;
         data.putLong(SOULBURN_COOLDOWN, now + RunicConfig.soulburnCooldownTicks());
 
         for (LivingEntity nearby : nearbyHostiles(attacker, target, RunicConfig.soulburnRadius())) {
@@ -442,9 +443,10 @@ public final class SynergyEffects {
 
     private static void summonVisualLightning(LivingEntity attacker, LivingEntity target) {
         if (!(target.level() instanceof ServerLevel level)) return;
-        LightningBolt lightning = EntityType.LIGHTNING_BOLT.create(level);
-        if (lightning == null) return;
-        lightning.moveTo(target.getX(), target.getY(), target.getZ());
+        net.minecraft.world.entity.Entity spawned = BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("lightning_bolt"))
+                .create(level, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+        if (!(spawned instanceof LightningBolt lightning)) return;
+        lightning.setPos(target.getX(), target.getY(), target.getZ());
         lightning.setVisualOnly(true);
         if (attacker instanceof net.minecraft.server.level.ServerPlayer player) {
             lightning.setCause(player);
@@ -494,7 +496,7 @@ public final class SynergyEffects {
                 0.14D
         );
         AreaEffectCloud cloud = new AreaEffectCloud(level, target.getX(), target.getY(), target.getZ());
-        cloud.setParticle(ParticleTypes.SNEEZE);
+        cloud.setCustomParticle(ParticleTypes.SNEEZE);
         cloud.setRadius((float) RunicConfig.venomBurstRadius());
         cloud.setDuration(80);
         cloud.setRadiusPerTick(-cloud.getRadius() / cloud.getDuration());
@@ -537,19 +539,35 @@ public final class SynergyEffects {
     }
 
     private static boolean hasEquippedSynergy(LivingEntity entity, net.minecraft.resources.Identifier id) {
-        for (ItemStack stack : entity.getAllSlots()) {
+        for (net.minecraft.world.entity.EquipmentSlot slot : new net.minecraft.world.entity.EquipmentSlot[]{
+                net.minecraft.world.entity.EquipmentSlot.HEAD,
+                net.minecraft.world.entity.EquipmentSlot.CHEST,
+                net.minecraft.world.entity.EquipmentSlot.LEGS,
+                net.minecraft.world.entity.EquipmentSlot.FEET}) {
+            ItemStack stack = entity.getItemBySlot(slot);
             if (SynergyRegistry.JUGGERNAUT.equals(id) && !RunicItemTargets.isArmor(stack)) continue;
             if (RunicItemData.hasSynergy(stack, id)) return true;
         }
+        if (RunicItemData.hasSynergy(entity.getMainHandItem(), id) || RunicItemData.hasSynergy(entity.getOffhandItem(), id)) return true;
         return false;
     }
 
     private static void markUuid(CompoundTag tag, String key, UUID uuid) {
-        tag.putUUID(key, uuid);
+        tag.putString(key, uuid.toString());
+    }
+
+    private static UUID uuidFrom(CompoundTag tag, String key) {
+        String value = tag.getStringOr(key, "");
+        if (value.isEmpty()) return null;
+        try {
+            return UUID.fromString(value);
+        } catch (IllegalArgumentException ignored) {
+            return null;
+        }
     }
 
     private static boolean markedFor(CompoundTag tag, String key, UUID uuid) {
-        return tag.hasUUID(key) && tag.getUUID(key).equals(uuid);
+        return uuid.equals(uuidFrom(tag, key));
     }
 
     private static double synergyMultiplier(ItemStack stack) {
@@ -569,7 +587,7 @@ public final class SynergyEffects {
 
     private static boolean canBreakFrozen(LivingEntity attacker, LivingEntity target) {
         CompoundTag data = target.getPersistentData();
-        return !data.hasUUID(FROZEN_SOURCE) || data.getUUID(FROZEN_SOURCE).equals(attacker.getUUID());
+        return uuidFrom(data, FROZEN_SOURCE) == null || uuidFrom(data, FROZEN_SOURCE).equals(attacker.getUUID());
     }
 
     private static void shatterFrozen(LivingEntity target, LivingEntity attacker) {
@@ -612,19 +630,20 @@ public final class SynergyEffects {
 
     private static LivingEntity resolveMarkedSource(LivingEntity target, String key) {
         CompoundTag data = target.getPersistentData();
-        if (!data.hasUUID(key) || !(target.level() instanceof ServerLevel level)) {
+        UUID source = uuidFrom(data, key);
+        if (source == null || !(target.level() instanceof ServerLevel level)) {
             return null;
         }
-        return level.getEntity(data.getUUID(key)) instanceof LivingEntity living ? living : null;
+        return level.getEntity(source) instanceof LivingEntity living ? living : null;
     }
 
     private static FrozenState frozenState(LivingEntity target) {
         if (target == null) return null;
         MobEffectInstance effect = target.getEffect(ModMobEffects.FROZEN);
         CompoundTag data = target.getPersistentData();
-        int phase = effect == null ? data.getInt(FROZEN_PHASE) : frozenPhase(effect.getAmplifier());
-        int level = effect == null ? data.getInt(FROZEN_LEVEL) : frozenLevel(effect.getAmplifier());
-        long endsAt = data.getLong(FROZEN_PHASE_END);
+        int phase = effect == null ? data.getIntOr(FROZEN_PHASE, 0) : frozenPhase(effect.getAmplifier());
+        int level = effect == null ? data.getIntOr(FROZEN_LEVEL, 0) : frozenLevel(effect.getAmplifier());
+        long endsAt = data.getLongOr(FROZEN_PHASE_END, 0L);
         if (phase <= 0 || level <= 0 || endsAt <= 0L) {
             return null;
         }

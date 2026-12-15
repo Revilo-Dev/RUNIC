@@ -6,15 +6,10 @@
     }
   ],
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
+  "base": "runic:blank_etching",
   "effect": "dungeons_arise:lolths_curse",
-  "material": {
-    "item": "minecraft:spider_eye"
-  },
+  "material": "minecraft:spider_eye",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   }
 }

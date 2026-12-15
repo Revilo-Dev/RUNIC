@@ -45,7 +45,7 @@ public final class MythicRuneEffects {
     public static void onPostDamage(LivingDamageEvent.Post event) {
         LivingEntity target = event.getEntity();
         LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity living ? living : null;
-        if (attacker == null || attacker.level().isClientSide() || event.getNewDamage() <= 0.0F) {
+        if (attacker == null || attacker.level().isClientSide() || event.getInflictedDamage() <= 0.0F) {
             return;
         }
 
@@ -80,8 +80,8 @@ public final class MythicRuneEffects {
         }
         if (RunicItemData.hasMythicRune(weapon, MythicRuneRegistry.ASCENDANCE)
                 && event.getEntity().getMaxHealth() >= RunicConfig.ascendanceTargetMaxHealthThreshold()) {
-            attacker.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, RunicConfig.ascendanceDurationTicks(), 0, false, false, true));
-            attacker.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, RunicConfig.ascendanceDurationTicks(), 0, false, false, true));
+            attacker.addEffect(new MobEffectInstance(MobEffects.STRENGTH, RunicConfig.ascendanceDurationTicks(), 0, false, false, true));
+            attacker.addEffect(new MobEffectInstance(MobEffects.SPEED, RunicConfig.ascendanceDurationTicks(), 0, false, false, true));
         }
     }
 
@@ -91,11 +91,11 @@ public final class MythicRuneEffects {
             return;
         }
         long now = living.level().getGameTime();
-        if (living.getPersistentData().getLong(COMBAT_UNTIL) < now) {
+        if (living.getPersistentData().getLongOr(COMBAT_UNTIL, 0L) < now) {
             return;
         }
 
-        long next = living.getPersistentData().getLong(VOID_NEXT);
+        long next = living.getPersistentData().getLongOr(VOID_NEXT, 0L);
         if (next > now) {
             return;
         }

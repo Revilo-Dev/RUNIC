@@ -138,7 +138,7 @@ public final class CombatHandler {
 
     private static boolean consumeCriticalHit(LivingEntity attacker) {
         CompoundTag data = attacker.getPersistentData();
-        if (!data.getBoolean(CRITICAL_HIT)) {
+        if (!data.getBooleanOr(CRITICAL_HIT, false)) {
             return false;
         }
         data.remove(CRITICAL_HIT);

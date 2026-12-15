@@ -4,7 +4,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.resources.language.I18n;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.Minecraft;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
@@ -20,7 +22,7 @@ import net.revilodev.runic.item.custom.EtchingItem;
 import net.revilodev.runic.loot.rarity.EnhancementRarities;
 import net.revilodev.runic.loot.rarity.EnhancementRarity;
 import net.revilodev.runic.network.payload.RerollEtchingPayload;
-import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.client.network.ClientPacketDistributor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -46,19 +48,25 @@ abstract class EnchantmentScreenMixin {
     private static final int REROLL_COST_LEVELS = 3;
     private static final int REROLL_DELAY_TICKS = 10;
 
-    @Shadow public int time;
     @Shadow public float open;
 
     private ItemStack runic$rerollInput = ItemStack.EMPTY;
     private int runic$rerollButtonVisibleAt = Integer.MAX_VALUE;
+    private int runic$time;
 
-    @Inject(method = "renderBg", at = @At("TAIL"))
-    private void runic$renderEnchantingResource(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY,
+    @Inject(method = "containerTick", at = @At("TAIL"))
+    private void runic$advanceTime(CallbackInfo callback) {
+        runic$time++;
+    }
+
+    @Inject(method = "extractBackground", at = @At("TAIL"))
+    private void runic$renderEnchantingResource(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
                                                 CallbackInfo callback) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
         if (menu.getSlot(1).hasItem()) return;
         graphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 EnchantingResource.emptySlotSprite(System.currentTimeMillis() / 50L),
                 accessor.runic$getLeftPos() + 35,
                 accessor.runic$getTopPos() + 47,
@@ -71,8 +79,8 @@ abstract class EnchantmentScreenMixin {
         );
     }
 
-    @Inject(method = "renderBg", at = @At("TAIL"))
-    private void runic$renderRerollButton(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY,
+    @Inject(method = "extractBackground", at = @At("TAIL"))
+    private void runic$renderRerollButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
                                            CallbackInfo callback) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
@@ -81,9 +89,9 @@ abstract class EnchantmentScreenMixin {
         Minecraft minecraft = Minecraft.getInstance();
         boolean enabled = minecraft.player != null
                 && (minecraft.player.getAbilities().instabuild || minecraft.player.experienceLevel >= REROLL_COST_LEVELS);
-        graphics.pose().pushPose();
-        graphics.pose().translate(0.0F, 0.0F, 200.0F);
+        graphics.pose().pushMatrix();
         graphics.blit(
+                RenderPipelines.GUI_TEXTURED,
                 enabled ? REROLL_BUTTON : REROLL_BUTTON_DISABLED,
                 rerollButtonX(accessor),
                 rerollButtonY(accessor),
@@ -94,13 +102,16 @@ abstract class EnchantmentScreenMixin {
                 REROLL_BUTTON_SIZE,
                 REROLL_BUTTON_SIZE
         );
-        graphics.pose().popPose();
+        graphics.pose().popMatrix();
     }
 
     @Inject(method = "mouseClicked", at = @At("HEAD"), cancellable = true)
-    private void runic$clickRerollButton(double mouseX, double mouseY, int button,
+    private void runic$clickRerollButton(MouseButtonEvent event, boolean doubleClick,
                                          CallbackInfoReturnable<Boolean> callback) {
-        if (button != 0) return;
+        if (event.button() != 0) return;
+
+        double mouseX = event.x();
+        double mouseY = event.y();
 
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
@@ -109,12 +120,12 @@ abstract class EnchantmentScreenMixin {
         Minecraft minecraft = Minecraft.getInstance();
         if (minecraft.player != null
                 && (minecraft.player.getAbilities().instabuild || minecraft.player.experienceLevel >= REROLL_COST_LEVELS)) {
-            PacketDistributor.sendToServer(new RerollEtchingPayload());
+            ClientPacketDistributor.sendToServer(new RerollEtchingPayload());
         }
         callback.setReturnValue(true);
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
+    @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void runic$renderRerollTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
                                             CallbackInfo callback) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
@@ -133,7 +144,7 @@ abstract class EnchantmentScreenMixin {
     }
 
     @Redirect(
-            method = "render",
+            method = "extractRenderState",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V")
     )
     private void runic$renderEnchantmentTooltip(GuiGraphicsExtractor graphics, Font font, List<Component> vanillaTooltip,
@@ -173,9 +184,9 @@ abstract class EnchantmentScreenMixin {
         ItemStack input = menu.getSlot(0).getItem();
         if (!ItemStack.matches(input, runic$rerollInput)) {
             runic$rerollInput = input.copy();
-            runic$rerollButtonVisibleAt = input.isEmpty() ? Integer.MAX_VALUE : time + REROLL_DELAY_TICKS;
+            runic$rerollButtonVisibleAt = input.isEmpty() ? Integer.MAX_VALUE : runic$time + REROLL_DELAY_TICKS;
         }
-        return !input.isEmpty() && input.isEnchantable() && open >= 1.0F && time >= runic$rerollButtonVisibleAt;
+        return !input.isEmpty() && input.isEnchantable() && open >= 1.0F && runic$time >= runic$rerollButtonVisibleAt;
     }
 
     private static int rerollButtonX(AbstractContainerScreenAccessor accessor) {
@@ -206,7 +217,7 @@ abstract class EnchantmentScreenMixin {
     }
 
     private static void appendDescription(List<Component> tooltip, Holder<Enchantment> enchantment) {
-        if (!Screen.hasAltDown()) {
+        if (!net.minecraft.client.Minecraft.getInstance().hasAltDown()) {
             tooltip.add(Component.literal("Hold Alt to read more").withStyle(ChatFormatting.DARK_GRAY));
             return;
         }
@@ -216,7 +227,7 @@ abstract class EnchantmentScreenMixin {
         String descriptionKey = id.getNamespace().equals("runic") && id.getPath().startsWith("stat/")
                 ? "tooltip.runic.stat_desc." + id.getPath().substring("stat/".length())
                 : "tooltip.runic." + id.getPath();
-        if (I18n.exists(descriptionKey)) {
+        if (net.minecraft.locale.Language.getInstance().has(descriptionKey)) {
             tooltip.add(Component.translatable(descriptionKey).withStyle(ChatFormatting.GRAY));
         }
     }

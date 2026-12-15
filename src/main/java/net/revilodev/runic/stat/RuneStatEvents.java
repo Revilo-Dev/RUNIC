@@ -68,14 +68,14 @@ public final class RuneStatEvents {
 
         float stone = getTotal(target, RuneStatType.STONE);
         long now = target.level().getGameTime();
-        long stoneUntil = target.getPersistentData().getLong(STONE_TICK);
+        long stoneUntil = target.getPersistentData().getLongOr(STONE_TICK, 0L);
         if (stone > 0.0F && stoneUntil > now) {
             amount *= reduce(stone);
         }
 
         if (stone > 0.0F && target.getMaxHealth() > 0.0F && amount >= target.getMaxHealth() * 0.25F) {
             target.getPersistentData().putLong(STONE_TICK, now + 80L);
-            target.addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE, 80, 0, false, false, true));
+            target.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 80, 0, false, false, true));
         }
 
         event.setAmount(amount);
@@ -128,7 +128,7 @@ public final class RuneStatEvents {
         if (amplifier < 0) amplifier = 0;
 
         entity.addEffect(new MobEffectInstance(
-                MobEffects.JUMP,
+                MobEffects.JUMP_BOOST,
                 5,
                 amplifier,
                 false,

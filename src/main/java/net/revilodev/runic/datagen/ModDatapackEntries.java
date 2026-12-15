@@ -1,21 +1,28 @@
 package net.revilodev.runic.datagen;
 
-import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistrySetBuilder;
-import net.minecraft.data.PackOutput;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.loot.LootTableProvider;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 
-import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
-
-import net.revilodev.runic.RunicMod;
-
+import java.util.List;
 import java.util.Set;
-import java.util.concurrent.CompletableFuture;
 
-public class ModDatapackEntries extends DatapackBuiltinEntriesProvider {
+public final class ModDatapackEntries {
 
     public static final RegistrySetBuilder BUILDER = new RegistrySetBuilder();
 
-    public ModDatapackEntries(PackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
-        super(output, registries, BUILDER, Set.of(RunicMod.MOD_ID));
+    static {
+        BUILDER.add(ModRecipeProvider.create());
+        BUILDER.add(
+                Registries.LOOT_TABLE,
+                new LootTableProvider(
+                        Set.of(),
+                        List.of(new LootTableProvider.SubProviderEntry(
+                                ModBlockLootTableProvider::new,
+                                LootContextParamSets.BLOCK
+                        ))
+                )
+        );
     }
 }

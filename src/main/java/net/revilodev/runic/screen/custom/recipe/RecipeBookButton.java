@@ -3,6 +3,8 @@ package net.revilodev.runic.screen.custom.recipe;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.revilodev.runic.RunicMod;
@@ -26,13 +28,13 @@ public final class RecipeBookButton extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         Identifier tex = (this.isHoveredOrFocused() || this.selected) ? HOVER : NORMAL;
-        gg.blit(tex, getX(), getY(), 0, 0, 20, 18, 20, 18);
+        gg.blit(RenderPipelines.GUI_TEXTURED, tex, getX(), getY(), 0, 0, 20, 18, 20, 18);
     }
 
     @Override
-    public void onClick(double mouseX, double mouseY) {
+    public void onClick(MouseButtonEvent event, boolean doubleClick) {
         this.onPress.run();
     }
 

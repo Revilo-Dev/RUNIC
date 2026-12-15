@@ -36,7 +36,7 @@ public final class EnhancementRarities {
     public static EnhancementRarity get(Holder<Enchantment> holder) {
         if (holder == null) return DEFAULT;
         return holder.unwrapKey()
-                .map(k -> MAP.getOrDefault(k.location(), DEFAULT))
+                .map(k -> MAP.getOrDefault(k.identifier(), DEFAULT))
                 .orElse(DEFAULT);
     }
 

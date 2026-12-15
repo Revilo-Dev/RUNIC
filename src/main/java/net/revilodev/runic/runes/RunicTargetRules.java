@@ -8,22 +8,22 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.minecraft.world.item.ItemStack;
 import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.util.JsonReloadListener;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
-public final class RunicTargetRules extends SimpleJsonResourceReloadListener {
+public final class RunicTargetRules extends JsonReloadListener {
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     private static volatile List<RunicTargetDefinition> definitions = List.of();
 
     public RunicTargetRules() {
-        super(GSON, "runic_targets");
+        super("runic_targets");
     }
 
     @Override
@@ -45,7 +45,7 @@ public final class RunicTargetRules extends SimpleJsonResourceReloadListener {
         boolean matched = false;
         for (RunicTargetDefinition definition : definitions) {
             if (!definition.category().equals(category)) continue;
-            boolean selected = definition.items().stream().anyMatch(id -> BuiltInRegistries.ITEM.get(id) == stack.getItem())
+            boolean selected = definition.items().stream().anyMatch(id -> BuiltInRegistries.ITEM.get(id).map(holder -> holder.value() == stack.getItem()).orElse(false))
                     || definition.tags().stream().anyMatch(id -> stack.is(TagKey.create(Registries.ITEM, id)));
             if (selected) matched = definition.include();
         }

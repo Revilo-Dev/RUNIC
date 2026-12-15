@@ -3,6 +3,7 @@ package net.revilodev.runic.screen.custom;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -50,10 +51,10 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
     }
     private Row heading(String label) { return new Row(Component.literal(label).withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD), 0xffcc55, Component.empty(), true, null); }
     private void icon(GuiGraphicsExtractor gg, String name, int x, int y, int size) {
-        gg.blit(Identifier.fromNamespaceAndPath("runic", "textures/gui/icons/" + name + ".png"), x, y, 0, 0, size, size, size, size);
+        gg.blit(RenderPipelines.GUI_TEXTURED, Identifier.fromNamespaceAndPath("runic", "textures/gui/icons/" + name + ".png"), x, y, 0, 0, size, size, size, size);
     }
     public ArtisansWorkbenchScreen(ArtisansWorkbenchMenu menu, Inventory inventory, Component title) {
-        super(menu, inventory, title); imageWidth = 280; imageHeight = 166;
+        super(menu, inventory, title, 280, 166);
     }
     @Override protected void init() {
         super.init();
@@ -85,8 +86,8 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
     }
     @Override protected void containerTick() { super.containerTick(); sync(); }
     private ItemStack shown() { return !menu.getPreviewStack().isEmpty() && !invalid(menu.getPreviewStack()) ? menu.getPreviewStack() : menu.getGearStack(); }
-    @Override protected void renderBg(GuiGraphicsExtractor gg, float partial, int mouseX, int mouseY) {
-        gg.blit(TEX, leftPos, topPos, 0, 0, 280, 166, 280, 166);
+    @Override public void extractContents(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partial) {
+        gg.blit(RenderPipelines.GUI_TEXTURED, TEX, leftPos, topPos, 0, 0, 280, 166, 280, 166);
         // Repaint the banks at their revised coordinates, including slot bevels.
         for (int bank : new int[] {25, 115}) {
             gg.fill(leftPos + bank - 1, topPos + 7, leftPos + bank + 38, topPos + 82, 0xffc6c6c6);
@@ -98,7 +99,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             }
         }
         // reuse the plain lower margin instead of a score backdrop
-        gg.blit(TEX, leftPos + 185, topPos + 114, 185, 132, 86, 15, 280, 166);
+        gg.blit(RenderPipelines.GUI_TEXTURED, TEX, leftPos + 185, topPos + 114, 185, 132, 86, 15, 280, 166);
         for (int i = 8; i < 16; i++) if (!menu.getSlot(i).hasItem())
             icon(gg, "inscription-icon", leftPos + 117 + i % 2 * 18, topPos + 10 + (i - 8) / 2 * 18, 16);
         // The gear slot has no equipment placeholder, and is shifted by one pixel.
@@ -115,8 +116,8 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
     }
     
     private void small(GuiGraphicsExtractor gg, Component text, int x, int y, int color, boolean shadow) {
-        gg.pose().pushPose(); gg.pose().translate(x, y, 0); gg.pose().scale(SCALE, SCALE, 1);
-        gg.text(font, text, 0, 0, color, shadow); gg.pose().popPose();
+        gg.pose().pushMatrix(); gg.pose().translate(x, y); gg.pose().scale(SCALE, SCALE);
+        gg.text(font, text, 0, 0, color, shadow); gg.pose().popMatrix();
     }
     private List<Row> rows(ItemStack item) {
         List<Row> rows = new ArrayList<>(); ItemStack base = menu.getGearStack();
@@ -149,7 +150,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             boolean added = e.getIntValue() > baseEnchants.getLevel(e.getKey());
             if (added) name = name.copy().withStyle(net.minecraft.ChatFormatting.GREEN);
             String key = "tooltip.runic." + e.getKey().unwrapKey().orElseThrow().identifier().getPath();
-            Component desc = net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key) : Component.literal("Applies " + e.getKey().value().description().getString() + " at level " + e.getIntValue() + ".");
+            Component desc = net.minecraft.locale.Language.getInstance().has(key) ? Component.translatable(key) : Component.literal("Applies " + e.getKey().value().description().getString() + " at level " + e.getIntValue() + ".");
             rows.add(new Row(name, added ? 0x66ff77 : 0xeeeeee, desc));
         });
         for (var id : RunicItemData.getSynergies(item)) {
@@ -168,11 +169,11 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         }
         boolean anyAttributes = Arrays.stream(GearAttribute.values()).anyMatch(attr -> GearAttributes.has(item, attr));
         if (anyAttributes) rows.add(heading("Attributes"));
-        for (var attr : GearAttribute.values()) if (GearAttributes.has(item, attr)) rows.add(new Row(attr.displayName().copy().append(" " + GearAttributes.getLevel(item, attr)), attr.color().getColor() == null ? 0xeeeeee : attr.color().getColor(), Component.translatable("tooltip.runic.attribute_desc." + attr.id())));
+        for (var attr : GearAttribute.values()) if (GearAttributes.has(item, attr)) rows.add(new Row(attr.displayName().copy().append(" " + GearAttributes.getLevel(item, attr)), 0xeeeeee, Component.translatable("tooltip.runic.attribute_desc." + attr.id())));
         return rows;
     }
-    @Override public void render(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partial) {
-        super.render(gg, mouseX, mouseY, partial); ItemStack item = shown(); int x = leftPos + 185, y = topPos + 10;
+    @Override public void extractRenderState(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partial) {
+        super.extractRenderState(gg, mouseX, mouseY, partial); ItemStack item = shown(); int x = leftPos + 185, y = topPos + 10;
         if (!ItemStack.isSameItemSameComponents(item, expansionItem)) {
             expansion.clear(); scroll = 0; expansionItem = item.copy();
         }
@@ -188,10 +189,9 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             if (synergy) small(gg, Component.literal(String.valueOf(net.revilodev.runic.item.GearTooltips.SLOT_FILLED)), slotsX + Math.round(count * width * SCALE), y, 0xffcc33, false);
             long now = System.nanoTime(); double blend = lastFrame == 0 ? 1 : 1 - Math.exp(-Math.min(0.1, (now - lastFrame) / 1e9) * 9); lastFrame = now;
             double target = 100.0 * RunicItemData.getCorruption(item) / Math.max(1, RunicConfig.exhaustedCorruptionThreshold()); corruption += (target - corruption) * blend;
-            gg.setColor(0.8F, 0.3F, 1F, 1F);
-            gg.blitSprite(Identifier.withDefaultNamespace("hud/experience_bar_background"), x + 2, y + 12, 82, 5);
+            gg.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/experience_bar_background"), x + 2, y + 12, 82, 5);
             gg.enableScissor(x + 2, y + 12, x + 2 + (int) (82 * Math.clamp(corruption / 100, 0, 1)), y + 17);
-            gg.blitSprite(Identifier.withDefaultNamespace("hud/experience_bar_progress"), x + 2, y + 12, 82, 5); gg.disableScissor(); gg.setColor(1, 1, 1, 1);
+            gg.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/experience_bar_progress"), x + 2, y + 12, 82, 5); gg.disableScissor();
             Component corruptionText = Component.literal(String.format(Locale.ROOT, "Corruption %.0f%%", corruption));
             small(gg, corruptionText, x + (86 - Math.round(font.width(corruptionText) * SCALE)) / 2, y + 19, 0xdd99ff, false);
             if (menu.usesCapacity()) small(gg, Component.literal("Capacity " + menu.capacityUsed() + "/" + menu.capacityMaximum() + "%"), x, y + 27, 0x99ddff, false);
@@ -225,15 +225,15 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                     }
                     int textX = x + 2;
                     if (row.icon() != null) { icon(gg, row.icon(), textX, drawY, 7); textX += 9; }
-                    gg.pose().pushPose(); gg.pose().translate(textX, drawY + 1, 0); gg.pose().scale(SCALE, SCALE, 1);
+                    gg.pose().pushMatrix(); gg.pose().translate(textX, drawY + 1); gg.pose().scale(SCALE, SCALE);
                     var nameLines = font.split(row.text(), (int) ((leftPos + 265 - textX) / SCALE));
                     if (!nameLines.isEmpty()) gg.text(font, nameLines.getFirst(), 0, 0, row.color(), over);
-                    gg.pose().popPose();
+                    gg.pose().popMatrix();
                     if (expanded > 0 && drawY + 9 < topPos + 114) {
                         gg.enableScissor(x, Math.max(topPos + start - 1, drawY + 9), leftPos + 271, Math.min(topPos + 114, drawY + height));
                         for (int n = 0; n < description.size(); n++) {
-                            gg.pose().pushPose(); gg.pose().translate(x + 3, drawY + 10 + n * 7, 0); gg.pose().scale(SCALE, SCALE, 1);
-                            gg.text(font, description.get(n), 0, 0, 0xaaaaaa, false); gg.pose().popPose();
+                            gg.pose().pushMatrix(); gg.pose().translate(x + 3, drawY + 10 + n * 7); gg.pose().scale(SCALE, SCALE);
+                            gg.text(font, description.get(n), 0, 0, 0xaaaaaa, false); gg.pose().popMatrix();
                         }
                         gg.disableScissor();
                     }
@@ -258,23 +258,22 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         }
         if (!menu.getPreviewStack().isEmpty() && invalid(menu.getPreviewStack())) {
             var tag = menu.getPreviewStack().get(ModDataComponents.RUNIC_PREVIEW.get());
-            Component reason = Component.translatable(tag == null ? "message.runic.invalid" : tag.getString("failure_key"));
+            Component reason = Component.translatable(tag == null ? "message.runic.invalid" : tag.getStringOr("failure_key", "message.runic.invalid"));
             small(gg, Component.literal("Cannot forge (hover)"), x, topPos + 153, 0xff7777, false);
             if (mouseX >= x && mouseX < leftPos + 271 && mouseY >= topPos + 151 && mouseY < topPos + 165)
                 gg.setTooltipForNextFrame(font, reason, mouseX, mouseY);
         }
         renderForgeAnimation(gg);
-        setTooltipForNextFrame(gg, mouseX, mouseY);
     }
     private void centered(GuiGraphicsExtractor gg, Component text, int center, int y, float scale, int color) {
-        gg.pose().pushPose(); gg.pose().translate(center, y, 0); gg.pose().scale(scale, scale, 1);
-        gg.text(font, text, -font.width(text) / 2, 0, color, true); gg.pose().popPose();
+        gg.pose().pushMatrix(); gg.pose().translate(center, y); gg.pose().scale(scale, scale);
+        gg.text(font, text, -font.width(text) / 2, 0, color, true); gg.pose().popMatrix();
     }
     private void renderForgeAnimation(GuiGraphicsExtractor gg) {
         if (animationStarted == 0) return;
         double elapsed = (System.currentTimeMillis() - animationStarted) / 1000.0;
         if (elapsed > 1.1) return;
-        gg.pose().pushPose(); gg.pose().translate(0, 0, 350);
+        gg.pose().pushMatrix();
         if (elapsed < 0.65) {
             double t = Math.clamp(elapsed / 0.65, 0, 1), eased = t * t * (3 - 2 * t);
             for (int i = 0; i < forgingItems.size(); i++) if (!forgingItems.get(i).isEmpty()) {
@@ -282,8 +281,8 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                 int px = leftPos + (int) Math.round(sx + (79 - sx) * eased);
                 int py = topPos + (int) Math.round(sy + (27 - sy) * eased - Math.sin(t * Math.PI) * 10);
                 float size = (float) (1 - t * 0.65);
-                gg.pose().pushPose(); gg.pose().translate(px + 8, py + 8, 0); gg.pose().scale(size, size, 1);
-                gg.item(forgingItems.get(i), -8, -8); gg.pose().popPose();
+                gg.pose().pushMatrix(); gg.pose().translate(px + 8, py + 8); gg.pose().scale(size, size);
+                gg.item(forgingItems.get(i), -8, -8); gg.pose().popMatrix();
             }
         } else {
             if (!completionSound && minecraft != null && minecraft.player != null) {
@@ -297,7 +296,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                 gg.fill(px - 1, py - 1, px + 1, py + 1, alpha << 24 | (i % 2 == 0 ? 0xffdd77 : 0xdbaaff));
             }
         }
-        gg.pose().popPose();
+        gg.pose().popMatrix();
     }
     private int viewportTop() { return topPos + (menu.usesCapacity() ? 43 : 35); }
     private int viewportHeight() { return topPos + 114 - viewportTop(); }
@@ -314,26 +313,26 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         scroll = travel <= 0 ? 0 : (int) Math.round(Math.clamp((y - viewportTop() - scrollGrab) / travel, 0, 1) * maximumScroll());
         hoveredRow = -1; hoverStarted = System.currentTimeMillis();
     }
-    @Override public boolean mouseClicked(double x, double y, int button) {
-        if (button == 0 && x >= leftPos + 267 && x < leftPos + 272 && y >= viewportTop() && y < topPos + 114 && maximumScroll() > 0) {
+    @Override public boolean mouseClicked(net.minecraft.client.input.MouseButtonEvent event, boolean doubleClick) {
+        double x = event.x(), y = event.y();
+        if (event.button() == 0 && x >= leftPos + 267 && x < leftPos + 272 && y >= viewportTop() && y < topPos + 114 && maximumScroll() > 0) {
             scrollGrab = y >= thumbTop() && y < thumbTop() + thumbHeight() ? y - thumbTop() : thumbHeight() / 2.0;
             draggingScroll = true; dragScrollbar(y); return true;
         }
-        return super.mouseClicked(x, y, button);
+        return super.mouseClicked(event, doubleClick);
     }
-    @Override public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (draggingScroll && button == 0) { dragScrollbar(y); return true; }
-        return super.mouseDragged(x, y, button, dx, dy);
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent event, double dx, double dy) {
+        if (draggingScroll && event.button() == 0) { dragScrollbar(event.y()); return true; }
+        return super.mouseDragged(event, dx, dy);
     }
-    @Override public boolean mouseReleased(double x, double y, int button) {
-        if (button == 0 && draggingScroll) { draggingScroll = false; return true; }
-        return super.mouseReleased(x, y, button);
+    @Override public boolean mouseReleased(net.minecraft.client.input.MouseButtonEvent event) {
+        if (event.button() == 0 && draggingScroll) { draggingScroll = false; return true; }
+        return super.mouseReleased(event);
     }
     @Override public boolean mouseScrolled(double x, double y, double horizontal, double vertical) {
         if (x >= leftPos + 185 && x < leftPos + 271 && y >= topPos + 35 && y < topPos + 114) { scroll = Math.clamp(scroll - (int) Math.round(vertical * 12), 0, maximumScroll()); hoveredRow = -1; hoverStarted = System.currentTimeMillis(); return true; }
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
-    @Override protected void renderLabels(GuiGraphicsExtractor gg, int mouseX, int mouseY) { }
     private static double attributeValue(ItemStack item, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double base) {
         return net.revilodev.runic.item.FundamentalStats.value(item, attribute, net.minecraft.client.Minecraft.getInstance().player);
     }

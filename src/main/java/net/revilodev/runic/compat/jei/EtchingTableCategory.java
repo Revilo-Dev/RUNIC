@@ -73,7 +73,7 @@ public final class EtchingTableCategory implements IRecipeCategory<EtchingTableR
     }
 
     private static ItemStack output(EtchingTableRecipe recipe) {
-        ItemStack out = recipe.result().copy();
+        ItemStack out = recipe.result().create();
 
         recipe.stat().ifPresent(stat -> RuneStats.set(out, RuneStats.singleUnrolled(stat)));
         recipe.effect().ifPresent(effect -> applyEffect(out, effect));

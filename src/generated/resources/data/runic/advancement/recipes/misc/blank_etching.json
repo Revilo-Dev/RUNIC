@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipe": "runic:blank_etching"
+        "recipes": "runic:blank_etching"
       },
       "trigger": "minecraft:recipe_unlocked"
     }

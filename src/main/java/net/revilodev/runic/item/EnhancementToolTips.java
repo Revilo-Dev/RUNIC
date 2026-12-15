@@ -85,9 +85,9 @@ public final class EnhancementToolTips {
             EnhancementRarity rarity = EnhancementRarities.getStat(type.id());
 
             MutableComponent name = rarity.applyTo(Component.translatable("tooltip.runic.stat." + type.id()));
-            boolean showDesc = Screen.hasAltDown();
+            boolean showDesc = net.minecraft.client.Minecraft.getInstance().hasAltDown();
             String descKey = "tooltip.runic.stat_desc." + type.id();
-            boolean hasDesc = I18n.exists(descKey);
+            boolean hasDesc = net.minecraft.locale.Language.getInstance().has(descKey);
             if (!showDesc && hasDesc) {
                 name = name.append(Component.literal(" [Alt]").withStyle(ChatFormatting.DARK_GRAY));
             }
@@ -138,9 +138,9 @@ public final class EnhancementToolTips {
     private static List<Component> buildEnchantBlocks(List<EnchLine> enchLines, boolean isRune) {
         List<Component> out = new ArrayList<>();
         for (EnchLine e : enchLines) {
-            boolean showDesc = Screen.hasAltDown();
+            boolean showDesc = net.minecraft.client.Minecraft.getInstance().hasAltDown();
             String descKey = descriptionKey(e.id);
-            boolean hasDesc = descKey != null && I18n.exists(descKey);
+            boolean hasDesc = descKey != null && net.minecraft.locale.Language.getInstance().has(descKey);
 
             MutableComponent name = e.rarity.applyTo(e.name.copy());
             if (!showDesc && hasDesc) {
@@ -180,7 +180,7 @@ public final class EnhancementToolTips {
         }
 
         tooltip.add(RarityTintedItemName.tintedName(ChatFormatting.DARK_PURPLE, stack, Component.translatable(definition.translationKey())));
-        if (Screen.hasAltDown()) {
+        if (net.minecraft.client.Minecraft.getInstance().hasAltDown()) {
             tooltip.add(Component.translatable("tooltip.runic.mythic_desc." + id.getPath().substring("mythic/".length())).withStyle(ChatFormatting.DARK_GRAY));
         } else {
             tooltip.add(Component.literal("[Alt]").withStyle(ChatFormatting.DARK_GRAY));
@@ -194,7 +194,7 @@ public final class EnhancementToolTips {
         String icon = SynergyRegistry.JUGGERNAUT.equals(id) ? "\u26E8" : STAR;
         tooltip.add(Component.literal(icon + " ").withStyle(ChatFormatting.GOLD)
                 .append(RarityTintedItemName.tintedName(ChatFormatting.GOLD, ItemStack.EMPTY, Component.translatable("tooltip.runic.synergy." + path))));
-        if (Screen.hasAltDown()) {
+        if (net.minecraft.client.Minecraft.getInstance().hasAltDown()) {
             tooltip.add(Component.translatable("tooltip.runic.synergy_desc." + path).withStyle(ChatFormatting.DARK_GRAY));
         } else {
             tooltip.add(Component.literal("[Alt]").withStyle(ChatFormatting.DARK_GRAY));

@@ -1,14 +1,9 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
+  "base": "runic:blank_etching",
   "effect": "minecraft:looting",
-  "material": {
-    "item": "minecraft:gold_ingot"
-  },
+  "material": "minecraft:gold_ingot",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   }
 }

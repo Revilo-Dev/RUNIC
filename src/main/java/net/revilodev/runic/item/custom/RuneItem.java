@@ -37,7 +37,6 @@ public class RuneItem extends Item implements RarityTintedItemName {
         super(props);
     }
 
-    @Override
     public boolean isEnchantable(ItemStack stack) {
         return false;
     }

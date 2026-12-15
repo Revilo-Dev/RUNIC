@@ -5,6 +5,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
@@ -46,11 +47,12 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             return;
         }
 
-        this.recipes = mc.level.getRecipeManager()
-                .getAllRecipesFor(ModRecipeTypes.ETCHING_TABLE.get())
-                .stream()
+        this.recipes = mc.level.recipeAccess() instanceof net.minecraft.world.item.crafting.RecipeManager manager
+                ? manager.getRecipes().stream()
+                .filter(h -> h.value() instanceof EtchingTableRecipe)
+                .map(h -> (RecipeHolder<EtchingTableRecipe>) (RecipeHolder<?>) h)
                 .filter(h -> !EnchantBlacklist.isRecipeBlacklisted(h.value()))
-                .toList();
+                .toList() : List.of();
 
         this.scrollPx = 0;
         if (this.selectedIndex >= this.recipes.size()) {
@@ -69,7 +71,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         if (!visible) return;
 
         hoveredStack = ItemStack.EMPTY;
@@ -105,7 +107,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
 
             if (i == selectedIndex) gg.fill(rowX, rowY, rowX + rowW, rowY + ENTRY_H, 0x5533AAFF);
 
-            ItemStack out = recipes.get(i).value().result().copy();
+            ItemStack out = recipes.get(i).value().result().create();
             int iconX = rowX + 2;
             int iconY = rowY + 2;
 
@@ -136,7 +138,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             int iconsY = footerTop + 12;
             ItemStack base = firstStack(r.base());
             ItemStack mat = firstStack(r.material());
-            ItemStack out = r.result().copy();
+            ItemStack out = r.result().create();
 
             gg.item(base, footerX, iconsY);
             gg.itemDecorations(font, base, footerX, iconsY);
@@ -161,9 +163,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     private static ItemStack firstStack(Ingredient ing) {
-        ItemStack[] items = ing.getItems();
-        if (items.length == 0) return ItemStack.EMPTY;
-        return items[0].copy();
+        return ing.items().findFirst().map(holder -> new ItemStack(holder.value())).orElse(ItemStack.EMPTY);
     }
 
     @Override
@@ -183,7 +183,9 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         if (!visible) return false;
         if (!isMouseOver(mouseX, mouseY)) return false;
 

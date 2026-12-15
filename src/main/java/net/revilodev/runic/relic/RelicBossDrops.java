@@ -1,6 +1,8 @@
 package net.revilodev.runic.relic;
 
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -31,10 +33,10 @@ public final class RelicBossDrops {
     }
 
     private static Item relicFor(EntityType<?> type) {
-        if (type == EntityType.ENDER_DRAGON) return ModItems.DRAGON_HEART.get();
-        if (type == EntityType.WITHER) return ModItems.WITHER_CHARGE.get();
-        if (type == EntityType.ELDER_GUARDIAN) return ModItems.ELDER_GUARDIANS_EYE.get();
-        if (type == EntityType.WARDEN) return ModItems.WARDENS_SOUL.get();
+        if (type == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("ender_dragon"))) return ModItems.DRAGON_HEART.get();
+        if (type == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("wither"))) return ModItems.WITHER_CHARGE.get();
+        if (type == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("elder_guardian"))) return ModItems.ELDER_GUARDIANS_EYE.get();
+        if (type == BuiltInRegistries.ENTITY_TYPE.getValue(Identifier.withDefaultNamespace("warden"))) return ModItems.WARDENS_SOUL.get();
         return null;
     }
 }

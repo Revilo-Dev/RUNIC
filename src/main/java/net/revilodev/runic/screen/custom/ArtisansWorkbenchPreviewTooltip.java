@@ -49,7 +49,7 @@ public final class ArtisansWorkbenchPreviewTooltip {
 
 
     private static void addItemStats(List<Component> out, CompoundTag delta) {
-        CompoundTag item = delta.contains("item_stats", Tag.TAG_COMPOUND) ? delta.getCompound("item_stats") : null;
+        CompoundTag item = delta.contains("item_stats") ? delta.getCompound("item_stats").orElse(null) : null;
 
         if (item != null) {
             addDouble(out, item, "attack_damage", "Attack Damage");
@@ -68,8 +68,8 @@ public final class ArtisansWorkbenchPreviewTooltip {
             addDouble(out, item, "power", "Power");
         }
 
-        if (delta.contains("dur_max", Tag.TAG_INT)) {
-            int v = delta.getInt("dur_max");
+        if (delta.contains("dur_max")) {
+            int v = delta.getIntOr("dur_max", 0);
             if (v != 0) {
                 out.add(
                         Component.literal("  Max Durability ")
@@ -79,8 +79,8 @@ public final class ArtisansWorkbenchPreviewTooltip {
             }
         }
 
-        if (delta.contains("dur_rem", Tag.TAG_INT)) {
-            int v = delta.getInt("dur_rem");
+        if (delta.contains("dur_rem")) {
+            int v = delta.getIntOr("dur_rem", 0);
             if (v != 0) {
                 out.add(
                         Component.literal("  Durability ")
@@ -93,13 +93,13 @@ public final class ArtisansWorkbenchPreviewTooltip {
 
     // adds rune stats
     private static void addRuneStats(List<Component> out, CompoundTag delta) {
-        if (!delta.contains("rune_stats", Tag.TAG_COMPOUND)) return;
-        CompoundTag rs = delta.getCompound("rune_stats");
+        if (!delta.contains("rune_stats")) return;
+        CompoundTag rs = delta.getCompoundOrEmpty("rune_stats");
         if (rs.isEmpty()) return;
 
-        for (String key : rs.getAllKeys()) {
-            if (!rs.contains(key, Tag.TAG_FLOAT)) continue;
-            float v = rs.getFloat(key);
+        for (String key : rs.keySet()) {
+            if (!rs.contains(key)) continue;
+            float v = rs.getFloatOr(key, 0.0F);
             if (Math.abs(v) < 1.0e-6f) continue;
 
             out.add(
@@ -149,18 +149,18 @@ public final class ArtisansWorkbenchPreviewTooltip {
     }
 
     private static void addRuneSlotChanges(List<Component> out, CompoundTag delta) {
-        int cap = delta.getInt("slot_cap_result");
-        int used = delta.getInt("slot_used_result");
-        if (delta.contains("slot_cap_result", Tag.TAG_INT)) {
+        int cap = delta.getIntOr("slot_cap_result", 0);
+        int used = delta.getIntOr("slot_used_result", 0);
+        if (delta.contains("slot_cap_result")) {
             out.add(Component.literal("  " + slotIcons(used, cap)).withStyle(ChatFormatting.AQUA));
         }
     }
 
     private static void addCorruptionChanges(List<Component> out, CompoundTag delta) {
-        if (delta.contains("corruption", Tag.TAG_INT)) {
-            int v = delta.getInt("corruption");
+        if (delta.contains("corruption")) {
+            int v = delta.getIntOr("corruption", 0);
             if (v != 0) {
-                int result = delta.getInt("corruption_result");
+                int result = delta.getIntOr("corruption_result", 0);
                 out.add(Component.literal("  Corruption " + result + "%: ")
                         .append(Component.literal(formatSignedInt(v) + "%").withStyle(colorForSign(v)))
                         .withStyle(ChatFormatting.WHITE));
@@ -170,15 +170,15 @@ public final class ArtisansWorkbenchPreviewTooltip {
 
 
     private static void addUpdateFiveChanges(List<Component> out, CompoundTag delta) {
-        if (delta.getBoolean("corruption_risk_negative")) {
+        if (delta.getBooleanOr("corruption_risk_negative", false)) {
             out.add(Component.translatable("tooltip.runic.preview_risk_negative").withStyle(ChatFormatting.RED));
         }
-        if (delta.getBoolean("corruption_risk_positive")) {
+        if (delta.getBooleanOr("corruption_risk_positive", false)) {
             out.add(Component.translatable("tooltip.runic.preview_risk_positive").withStyle(ChatFormatting.AQUA));
         }
 
-        if (delta.contains("synergies", Tag.TAG_INT)) {
-            int v = delta.getInt("synergies");
+        if (delta.contains("synergies")) {
+            int v = delta.getIntOr("synergies", 0);
             if (v != 0) {
                 out.add(Component.literal("  Synergy ")
                         .append(Component.literal(formatSignedInt(v)).withStyle(colorForSign(v)))
@@ -186,16 +186,16 @@ public final class ArtisansWorkbenchPreviewTooltip {
             }
         }
 
-        if (delta.contains("relic_socket", Tag.TAG_INT)) {
-            int v = delta.getInt("relic_socket");
+        if (delta.contains("relic_socket")) {
+            int v = delta.getIntOr("relic_socket", 0);
             if (v != 0) {
                 out.add(Component.literal("  Relic Socket ")
                         .append(Component.literal(v > 0 ? "Added" : "Removed").withStyle(colorForSign(v)))
                         .withStyle(ChatFormatting.WHITE));
             }
         }
-        if (delta.contains("mythic_rune_id", Tag.TAG_STRING)) {
-            net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(delta.getString("mythic_rune_id"));
+        if (delta.contains("mythic_rune_id")) {
+            net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(delta.getStringOr("mythic_rune_id", ""));
             if (id != null) {
                 out.add(Component.literal("  Mythic Rune ")
                         .append(Component.translatable("tooltip.runic.mythic_name." + id.getPath().substring("mythic/".length())).withStyle(ChatFormatting.RED))
@@ -206,20 +206,20 @@ public final class ArtisansWorkbenchPreviewTooltip {
 
 
     private static void addAttributeChanges(List<Component> out, CompoundTag delta) {
-        CompoundTag attrs = delta.contains("attrs", Tag.TAG_COMPOUND) ? delta.getCompound("attrs") : new CompoundTag();
-        boolean hasPotential = delta.contains("synergy_potential", Tag.TAG_INT) && delta.getInt("synergy_potential") != 0;
+        CompoundTag attrs = delta.contains("attrs") ? delta.getCompound("attrs").orElseGet(CompoundTag::new) : new CompoundTag();
+        boolean hasPotential = delta.contains("synergy_potential") && delta.getIntOr("synergy_potential", 0) != 0;
         if (attrs.isEmpty() && !hasPotential) return;
 
         if (hasPotential) {
-            int v = delta.getInt("synergy_potential");
+            int v = delta.getIntOr("synergy_potential", 0);
             out.add(Component.literal("  Synergy Potential ")
                     .append(Component.literal(formatSignedInt(v)).withStyle(colorForSign(v)))
                     .withStyle(ChatFormatting.WHITE));
         }
         for (GearAttribute a : GearAttribute.values()) {
             String id = a.id();
-            if (!attrs.contains(id, Tag.TAG_INT)) continue;
-            int v = attrs.getInt(id);
+            if (!attrs.contains(id)) continue;
+            int v = attrs.getIntOr(id, 0);
             if (v == 0) continue;
 
             String prefix = v > 0 ? "+" : "-";
@@ -234,8 +234,8 @@ public final class ArtisansWorkbenchPreviewTooltip {
     }
 
     private static void addDouble(List<Component> out, CompoundTag tag, String key, String name) {
-        if (!tag.contains(key, Tag.TAG_DOUBLE)) return;
-        double v = tag.getDouble(key);
+        if (!tag.contains(key)) return;
+        double v = tag.getDoubleOr(key, 0.0D);
         if (Math.abs(v) < 1.0e-9) return;
 
         out.add(

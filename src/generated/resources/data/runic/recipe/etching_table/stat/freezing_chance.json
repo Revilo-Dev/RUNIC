@@ -1,13 +1,8 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
-  "material": {
-    "item": "minecraft:packed_ice"
-  },
+  "base": "runic:blank_etching",
+  "material": "minecraft:packed_ice",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   },
   "stat": "freezing_chance"

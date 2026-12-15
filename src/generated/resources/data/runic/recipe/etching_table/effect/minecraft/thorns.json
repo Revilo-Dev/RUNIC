@@ -1,14 +1,9 @@
 {
   "type": "runic:etching_table",
-  "base": {
-    "item": "runic:blank_etching"
-  },
+  "base": "runic:blank_etching",
   "effect": "minecraft:thorns",
-  "material": {
-    "item": "minecraft:cactus"
-  },
+  "material": "minecraft:cactus",
   "result": {
-    "count": 1,
     "id": "runic:etching"
   }
 }

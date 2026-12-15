@@ -4,6 +4,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
@@ -89,10 +91,11 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
 
         if (mc.level == null) return;
 
-        this.all.addAll(mc.level.getRecipeManager().getAllRecipesFor(ModRecipeTypes.ETCHING_TABLE.get())
-                .stream()
+        this.all.addAll((mc.level.recipeAccess() instanceof net.minecraft.world.item.crafting.RecipeManager manager ? manager.getRecipes().stream()
+                .filter(h -> h.value() instanceof EtchingTableRecipe)
+                .map(h -> (RecipeHolder<EtchingTableRecipe>) (RecipeHolder<?>) h)
                 .filter(this::isVisibleForLoadedMods)
-                .toList());
+                .toList() : List.of()));
         this.all.sort(Comparator.comparing(h -> recipeDisplayName(h).getString().toLowerCase(Locale.ROOT)));
 
         rebuildFiltered();
@@ -170,12 +173,12 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             return Component.literal(titleize(enchId.getPath()));
         }
 
-        return r.result().getHoverName();
+        return r.result().create().getHoverName();
     }
 
     // checks whether visible for loaded mods
     private boolean isVisibleForLoadedMods(RecipeHolder<EtchingTableRecipe> h) {
-        String sourceMod = compatSourceModFromRecipeId(h.id());
+        String sourceMod = compatSourceModFromRecipeId(h.id().identifier());
         if (sourceMod != null && !sourceMod.equals("minecraft") && !sourceMod.equals(RunicMod.MOD_ID)) {
             if (!ModList.get().isLoaded(sourceMod)) return false;
         }
@@ -216,13 +219,13 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+    protected void extractWidgetRenderState(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         if (!this.visible) return;
 
         hoveredStack = ItemStack.EMPTY;
         hoveredRecipeName = Component.empty();
 
-        gg.blit(PANEL, getX(), getY(), 0, 0, width, height, 256, 256);
+        gg.blit(RenderPipelines.GUI_TEXTURED, PANEL, getX(), getY(), 0, 0, width, height, 256, 256);
 
         Minecraft mc = Minecraft.getInstance();
 
@@ -240,7 +243,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             RecipeHolder<EtchingTableRecipe> holder = filtered.get(i);
             boolean craftable = isCraftable(mc, holder);
 
-            gg.blit(craftable ? SLOT_C : SLOT_U, bx, by, 0, 0, 25, 25, 25, 25);
+            gg.blit(RenderPipelines.GUI_TEXTURED, craftable ? SLOT_C : SLOT_U, bx, by, 0, 0, 25, 25, 25, 25);
 
             ItemStack out = previewStack(mc, holder);
             gg.item(out, bx + 4, by + 4);
@@ -254,7 +257,9 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     @Override
-    public boolean mouseClicked(double mouseX, double mouseY, int button) {
+    public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
+        double mouseX = event.x(), mouseY = event.y();
+        int button = event.button();
         if (!this.visible) return false;
         if (button != 0) return false;
         if (!this.isMouseOver(mouseX, mouseY)) return false;
@@ -318,14 +323,11 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     private ItemStack previewStack(Minecraft mc, RecipeHolder<EtchingTableRecipe> holder) {
-        if (mc.level == null) return holder.value().result().copy();
+        if (mc.level == null) return holder.value().result().create();
 
-        ItemStack out = holder.value().assemble(
-                new EtchingTableInput(ItemStack.EMPTY, ItemStack.EMPTY),
-                mc.level.registryAccess()
-        );
+        ItemStack out = holder.value().assemble(new EtchingTableInput(ItemStack.EMPTY, ItemStack.EMPTY));
 
-        return out.isEmpty() ? holder.value().result().copy() : out;
+        return out.isEmpty() ? holder.value().result().create() : out;
     }
 
     private boolean takeOne(List<ItemStack> stacks, int[] counts, Ingredient ing) {

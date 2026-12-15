@@ -6,16 +6,16 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
-import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
 import net.revilodev.runic.RunicMod;
+import net.revilodev.runic.util.JsonReloadListener;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 
-public final class CorruptionRules extends SimpleJsonResourceReloadListener {
+public final class CorruptionRules extends JsonReloadListener {
     private static final Gson GSON = new GsonBuilder().setLenient().create();
     private static volatile Map<CorruptionBand, Double> negativeChance = Map.of();
     private static volatile Map<CorruptionBand, Double> positiveChance = Map.of();
@@ -23,7 +23,7 @@ public final class CorruptionRules extends SimpleJsonResourceReloadListener {
     private static volatile Map<CorruptionBand, List<GearAttribute>> positiveAttributes = Map.of();
 
     public CorruptionRules() {
-        super(GSON, "corruption_rules");
+        super("corruption_rules");
     }
 
     @Override

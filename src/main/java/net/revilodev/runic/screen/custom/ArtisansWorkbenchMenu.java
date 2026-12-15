@@ -191,7 +191,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (isPreviewInvalid(outView)) {
             String failureKey = getPreviewFailureKey(outView);
             if (failureKey != null && !failureKey.isBlank()) {
-                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(failureKey), true);
+                player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable(failureKey));
             }
             return false;
         }
@@ -201,7 +201,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (previewInputs.stream().allMatch(ItemStack::isEmpty) || gear.isEmpty()) return false;
 
         if (RunicItemData.isExhausted(gear)) {
-            player.displayClientMessage(net.minecraft.network.chat.Component.translatable("message.runic.exhausted"), true);
+            player.sendOverlayMessage(net.minecraft.network.chat.Component.translatable("message.runic.exhausted"));
             return false;
         }
 
@@ -220,7 +220,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         } finally {
             forging = false;
         }
-        for (ItemStack drop : extracted) if (!player.getInventory().add(drop)) player.drop(drop, false);
+        for (ItemStack drop : extracted) if (!player.getInventory().add(drop)) player.drop(drop, false, net.minecraft.util.Prediction.SERVER_ONLY);
         capacityData.set(3, (capacityData.get(3) + 1) % 30000);
         playUseSound();
 
@@ -749,12 +749,12 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     private boolean isPreviewInvalid(ItemStack preview) {
-        return getPreviewDelta(preview).contains("failure_key", Tag.TAG_STRING);
+        return getPreviewDelta(preview).contains("failure_key");
     }
 
     private String getPreviewFailureKey(ItemStack preview) {
         CompoundTag delta = getPreviewDelta(preview);
-        return delta.contains("failure_key", Tag.TAG_STRING) ? delta.getString("failure_key") : null;
+        return delta.contains("failure_key") ? delta.getStringOr("failure_key", null) : null;
     }
 
     private static void setLeechingSource(ItemStack stack, boolean fromEtching) {
@@ -885,29 +885,28 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         Item item = out.getItem();
 
-        boolean isSword = item instanceof SwordItem;
+        boolean isSword = net.revilodev.runic.runes.RuneSlotCapacityData.isCategory(out, "sword");
         boolean isTrident = item instanceof TridentItem;
         boolean isBowLike = item instanceof BowItem || item instanceof CrossbowItem;
         boolean isMace = item instanceof MaceItem;
+        boolean isAxe = net.revilodev.runic.runes.RuneSlotCapacityData.isCategory(out, "axe");
 
         boolean isWeapon =
                 isSword ||
                         isMace ||
-                        item instanceof AxeItem ||
+                        isAxe ||
                         isTrident ||
                         isBowLike;
 
-        boolean isToolForMining =
-                item instanceof PickaxeItem ||
-                        item instanceof ShovelItem ||
-                        item instanceof AxeItem ||
-                        item instanceof HoeItem;
+        boolean isPickaxe = net.revilodev.runic.runes.RuneSlotCapacityData.isCategory(out, "pickaxe");
+        boolean isShovel = net.revilodev.runic.runes.RuneSlotCapacityData.isCategory(out, "shovel");
+        boolean isHoe = net.revilodev.runic.runes.RuneSlotCapacityData.isCategory(out, "hoe");
+        boolean isToolForMining = isPickaxe || isShovel || isAxe || isHoe;
 
-        boolean isArmor = item instanceof ArmorItem;
+        boolean isArmor = net.revilodev.runic.runes.RunicItemTargets.isArmor(out);
 
         if (isArmor) {
-            ArmorItem armor = (ArmorItem) item;
-            EquipmentSlot slot = armor.getEquipmentSlot();
+            EquipmentSlot slot = net.revilodev.runic.runes.RunicItemTargets.armorSlot(out);
 
             class ArmorVals {
                 double armor = 0;
@@ -1063,17 +1062,17 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (isToolForMining && !(item instanceof BowItem) && !(item instanceof CrossbowItem)) {
             double bBase;
-            if (item instanceof PickaxeItem) bBase = base.getDestroySpeed(Blocks.STONE.defaultBlockState());
-            else if (item instanceof ShovelItem) bBase = base.getDestroySpeed(Blocks.DIRT.defaultBlockState());
-            else if (item instanceof AxeItem) bBase = base.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
-            else if (item instanceof HoeItem) bBase = base.getDestroySpeed(Blocks.WHEAT.defaultBlockState());
+            if (isPickaxe) bBase = base.getDestroySpeed(Blocks.STONE.defaultBlockState());
+            else if (isShovel) bBase = base.getDestroySpeed(Blocks.DIRT.defaultBlockState());
+            else if (isAxe) bBase = base.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
+            else if (isHoe) bBase = base.getDestroySpeed(Blocks.WHEAT.defaultBlockState());
             else bBase = base.getDestroySpeed(Blocks.STONE.defaultBlockState());
 
             double oBase;
-            if (item instanceof PickaxeItem) oBase = out.getDestroySpeed(Blocks.STONE.defaultBlockState());
-            else if (item instanceof ShovelItem) oBase = out.getDestroySpeed(Blocks.DIRT.defaultBlockState());
-            else if (item instanceof AxeItem) oBase = out.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
-            else if (item instanceof HoeItem) oBase = out.getDestroySpeed(Blocks.WHEAT.defaultBlockState());
+            if (isPickaxe) oBase = out.getDestroySpeed(Blocks.STONE.defaultBlockState());
+            else if (isShovel) oBase = out.getDestroySpeed(Blocks.DIRT.defaultBlockState());
+            else if (isAxe) oBase = out.getDestroySpeed(Blocks.OAK_LOG.defaultBlockState());
+            else if (isHoe) oBase = out.getDestroySpeed(Blocks.WHEAT.defaultBlockState());
             else oBase = out.getDestroySpeed(Blocks.STONE.defaultBlockState());
 
             RuneStats brs = RuneItem.getRolledStatsForTooltip(base);
@@ -1364,7 +1363,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     public GearAttribute selectedPurificationTarget() {
-        String id = getPreviewDelta(getPreviewStack()).getString("preview_purification_target");
+        String id = getPreviewDelta(getPreviewStack()).getStringOr("preview_purification_target", "");
         return PURIFIABLE_ATTRIBUTES.stream().filter(attr -> attr.id().equals(id)).findFirst().orElse(null);
     }
 
@@ -1377,7 +1376,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         GearAttribute attr = removableNegativeAttribute(taken);
         if (attr == null) return false;
         GearAttributes.addLevel(taken, attr, -1);
-        if (taken.isDamageableItem() && this.level.random.nextDouble() < RunicConfig.purificationInscriptionDurabilityLossChance()) {
+        if (taken.isDamageableItem() && this.level.getRandom().nextDouble() < RunicConfig.purificationInscriptionDurabilityLossChance()) {
             reduceMaxDurabilityPercent(taken, RunicConfig.purificationInscriptionMaxDurabilityLossPercent());
         }
         updateGlintAfter(taken);
@@ -1507,7 +1506,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             }
         }
         if (candidates.isEmpty()) return null;
-        return candidates.get(this.level.random.nextInt(candidates.size()));
+        return candidates.get(this.level.getRandom().nextInt(candidates.size()));
     }
 
     private boolean addEffectById(ItemStack target, Identifier id, boolean fromEtching) {
@@ -1767,7 +1766,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             RuneSlots.tryConsumeSlot(taken);
             RunicItemData.addCorruption(taken, corruptionFor(enhancement));
             if (RunicConfig.mythicRuneApplyCurseOnSuccess()
-                    && this.level.random.nextDouble() < RunicConfig.mythicRuneExtraCurseChance()) {
+                    && this.level.getRandom().nextDouble() < RunicConfig.mythicRuneExtraCurseChance()) {
                 GearAttributes.addLevel(taken, GearAttribute.CURSED, 1);
             }
             taken.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
@@ -1804,7 +1803,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (hasStats && canApplyStatTo(taken, stat)) {
             RuneStats base = RuneStats.get(taken);
-            RuneStats rolled = RuneStats.rollForApplication(templateStats, this.level.random, isEtching(enhancement));
+            RuneStats rolled = RuneStats.rollForApplication(templateStats, this.level.getRandom(), isEtching(enhancement));
 
             boolean changedStats = false;
             if (rolled != null && !rolled.isEmpty()) {
@@ -1890,8 +1889,8 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         List<SynergyRegistry.Definition> possible = SynergyRegistry.possibleSynergies(taken);
         if (possible.isEmpty()) return;
 
-        SynergyRegistry.Definition chosen = possible.get(this.level.random.nextInt(possible.size()));
-        if (this.level.random.nextDouble() < RunicItemData.getSynergyChance(taken)) {
+        SynergyRegistry.Definition chosen = possible.get(this.level.getRandom().nextInt(possible.size()));
+        if (this.level.getRandom().nextDouble() < RunicItemData.getSynergyChance(taken)) {
             applySynergyResult(taken, chosen);
         } else {
             RunicItemData.addCorruption(taken, RunicConfig.failedSynergyCorruption());
@@ -1905,8 +1904,8 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         List<SynergyRegistry.Definition> possible = SynergyRegistry.possibleSynergies(newlyApplied, taken);
         if (possible.isEmpty()) return;
 
-        SynergyRegistry.Definition chosen = possible.get(this.level.random.nextInt(possible.size()));
-        if (this.level.random.nextDouble() < RunicItemData.getSynergyChance(taken)) {
+        SynergyRegistry.Definition chosen = possible.get(this.level.getRandom().nextInt(possible.size()));
+        if (this.level.getRandom().nextDouble() < RunicItemData.getSynergyChance(taken)) {
             applySynergyResult(taken, chosen);
         }
     }

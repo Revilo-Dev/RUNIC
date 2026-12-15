@@ -106,12 +106,6 @@ public final class RuneAttributeApplier {
             addUnique(builder, keys, e.attribute(), e.modifier(), e.slot());
         }
 
-        if (item instanceof ArmorItem armor) {
-            for (ItemAttributeModifiers.Entry e : armor.getDefaultAttributeModifiers().modifiers()) {
-                addUnique(builder, keys, e.attribute(), e.modifier(), e.slot());
-            }
-        }
-
         ItemAttributeModifiers current =
                 stack.getOrDefault(DataComponents.ATTRIBUTE_MODIFIERS, ItemAttributeModifiers.EMPTY);
 

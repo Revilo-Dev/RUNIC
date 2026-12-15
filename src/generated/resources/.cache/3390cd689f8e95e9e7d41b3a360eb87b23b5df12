@@ -1,0 +1,3 @@
+// 26.3	2026-12-15T19:50:30.447974	runic-global/Global Loot Modifiers : runic
+be24d136ad9b23259b3b840b84138ebae2ff906a data/runic/loot_modifiers/remove_enchanted_books.json
+938a98ff9cb5b342cdddb87a5d9b1f0a8f7ef536 data/runic/loot_modifiers/runic_structure_loot_injector.json

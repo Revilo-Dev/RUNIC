@@ -19,6 +19,7 @@ import net.revilodev.runic.item.ModCreativeModeTabs;
 import net.revilodev.runic.item.ModItems;
 import net.revilodev.runic.loot.ModLootModifiers;
 import net.revilodev.runic.network.RunicNetwork;
+import net.revilodev.runic.network.RuneNetwork;
 import net.revilodev.runic.particle.ModParticles;
 import net.revilodev.runic.recipe.ModRecipeSerializers;
 import net.revilodev.runic.recipe.ModRecipeTypes;
@@ -39,10 +40,12 @@ public class RunicMod {
 
     public RunicMod(ModContainer modContainer, IEventBus modEventBus) {
         RunicConfig.register(modEventBus);
-        modEventBus.addListener(DataGenerators::gatherData);
+        modEventBus.addListener(DataGenerators::gatherServerData);
+        modEventBus.addListener(DataGenerators::gatherClientData);
 
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(RunicNetwork::registerPayloads);
+        modEventBus.addListener(RuneNetwork::onRegisterPayloads);
 
         ModCreativeModeTabs.register(modEventBus);
         ModItems.register(modEventBus);
@@ -53,15 +56,16 @@ public class RunicMod {
         ModRunicUpgradeTypes.TYPES.register(modEventBus);
         ModMobEffects.register(modEventBus);
         ModParticles.register(modEventBus);
-        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.COMMON, RunicConfig.SPEC);
+        modContainer.registerConfig(net.neoforged.fml.config.ModConfig.Type.SYNCED, RunicConfig.SPEC);
         ModRecipeTypes.register(modEventBus);
         ModRecipeSerializers.register(modEventBus);
 
 
-        if (FMLEnvironment.dist == Dist.CLIENT) {
+        if (FMLEnvironment.getDist() == Dist.CLIENT) {
             modEventBus.addListener(RunicClient::onRegisterScreens);
             modEventBus.addListener(RunicClient::onRegisterParticleProviders);
             modEventBus.addListener(RunicClient::onRegisterKeyMappings);
+            modEventBus.addListener(RunicClient::onRegisterClientPayloadHandlers);
             modEventBus.addListener(RunicClientModels::registerRangeProperties);
             NeoForge.EVENT_BUS.addListener(RunicClient::onClientKeyInput);
             NeoForge.EVENT_BUS.addListener(RunicClient::onRenderGui);

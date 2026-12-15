@@ -18,8 +18,6 @@ public final class RunicItemTargets {
                 || RuneSlotCapacityData.isCategory(stack, "axe")
                 || RuneSlotCapacityData.isCategory(stack, "trident")
                 || RuneSlotCapacityData.isCategory(stack, "mace")
-                || item instanceof SwordItem
-                || item instanceof AxeItem
                 || item instanceof TridentItem
                 || item instanceof MaceItem
                 || hasMainhandModifier(stack, Attributes.ATTACK_DAMAGE)
@@ -41,7 +39,7 @@ public final class RunicItemTargets {
                 || RuneSlotCapacityData.isCategory(stack, "axe")
                 || RuneSlotCapacityData.isCategory(stack, "shovel")
                 || RuneSlotCapacityData.isCategory(stack, "hoe")
-                || stack.getItem() instanceof DiggerItem
+                || stack.has(DataComponents.TOOL)
                 || hasMainhandModifier(stack, Attributes.BLOCK_BREAK_SPEED);
     }
 
@@ -51,12 +49,12 @@ public final class RunicItemTargets {
     }
 
     public static EquipmentSlot armorSlot(ItemStack stack) {
-        Item item = stack.getItem();
         if (RuneSlotCapacityData.isCategory(stack, "helmet")) return EquipmentSlot.HEAD;
         if (RuneSlotCapacityData.isCategory(stack, "chestplate")) return EquipmentSlot.CHEST;
         if (RuneSlotCapacityData.isCategory(stack, "leggings")) return EquipmentSlot.LEGS;
         if (RuneSlotCapacityData.isCategory(stack, "boots")) return EquipmentSlot.FEET;
-        if (item instanceof ArmorItem armor) return armor.getEquipmentSlot();
+        net.minecraft.world.item.equipment.Equippable equippable = stack.get(DataComponents.EQUIPPABLE);
+        if (equippable != null) return equippable.slot();
         if (hasSlotModifier(stack, EquipmentSlot.HEAD, Attributes.ARMOR)) return EquipmentSlot.HEAD;
         if (hasSlotModifier(stack, EquipmentSlot.CHEST, Attributes.ARMOR)) return EquipmentSlot.CHEST;
         if (hasSlotModifier(stack, EquipmentSlot.LEGS, Attributes.ARMOR)) return EquipmentSlot.LEGS;
@@ -75,7 +73,7 @@ public final class RunicItemTargets {
                 || isMiningTool(stack)
                 || isArmor(stack)
                 || item instanceof ShieldItem
-                || item instanceof ElytraItem
+                || stack.has(DataComponents.GLIDER)
                 || item instanceof FishingRodItem;
     }
 
