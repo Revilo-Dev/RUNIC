@@ -60,9 +60,9 @@ abstract class EnchantmentMenuMixin {
         Stream<Holder<Enchantment>> filtered = candidates;
 
         if (!RunicConfig.enchantmentWhitelist().isEmpty() && runic$registries != null) {
-            var registry = runic$registries.registryOrThrow(Registries.ENCHANTMENT);
+            var registry = runic$registries.lookupOrThrow(Registries.ENCHANTMENT);
             Stream<Holder<Enchantment>> configured = RunicConfig.enchantmentWhitelist().stream()
-                    .<Holder<Enchantment>>map(id -> registry.getHolder(ResourceKey.create(Registries.ENCHANTMENT, id)).orElse(null))
+                    .<Holder<Enchantment>>map(id -> registry.get(ResourceKey.create(Registries.ENCHANTMENT, id)).orElse(null))
                     .filter(java.util.Objects::nonNull);
             filtered = Stream.concat(filtered, configured).distinct();
         }
@@ -73,7 +73,7 @@ abstract class EnchantmentMenuMixin {
             filtered = filtered.filter(enchantment -> EnchantingResource.allows(resource, enchantment));
         } else {
             filtered = filtered.filter(enchantment -> enchantment.unwrapKey()
-                    .map(ResourceKey::location)
+                    .map(ResourceKey::identifier)
                     .map(RunicConfig::isEnchantmentWhitelisted)
                     .orElse(false));
         }

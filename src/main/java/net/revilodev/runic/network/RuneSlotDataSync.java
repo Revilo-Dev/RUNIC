@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.runes.RuneSlotCapacityData;
@@ -12,14 +12,14 @@ import net.revilodev.runic.runes.RuneSlotCapacityData;
 import java.util.HashMap;
 import java.util.Map;
 
-public record RuneSlotDataSync(Map<ResourceLocation,Integer> items,
+public record RuneSlotDataSync(Map<Identifier,Integer> items,
                                Map<String,Integer> defaults,
-                               Map<ResourceLocation,Integer> tagCapacities,
-                               Map<ResourceLocation,String> itemTypes,
-                               Map<ResourceLocation,String> tagTypes) implements CustomPacketPayload {
+                               Map<Identifier,Integer> tagCapacities,
+                               Map<Identifier,String> itemTypes,
+                               Map<Identifier,String> tagTypes) implements CustomPacketPayload {
 
     // sync packet for rune slot rules
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "rune_slots");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "rune_slots");
     public static final Type<RuneSlotDataSync> TYPE = new Type<>(ID);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RuneSlotDataSync> CODEC =
@@ -28,9 +28,9 @@ public record RuneSlotDataSync(Map<ResourceLocation,Integer> items,
                 public RuneSlotDataSync decode(RegistryFriendlyByteBuf buf) {
                     // item capacities
                     int count = buf.readVarInt();
-                    Map<ResourceLocation,Integer> items = new HashMap<>();
+                    Map<Identifier,Integer> items = new HashMap<>();
                     for (int i=0;i<count;i++) {
-                        items.put(ResourceLocation.parse(buf.readUtf()), buf.readVarInt());
+                        items.put(Identifier.parse(buf.readUtf()), buf.readVarInt());
                     }
 
                     // default type capacities
@@ -42,23 +42,23 @@ public record RuneSlotDataSync(Map<ResourceLocation,Integer> items,
 
                     // tag overrides
                     int tagCount = buf.readVarInt();
-                    Map<ResourceLocation,Integer> tagCapacities = new HashMap<>();
+                    Map<Identifier,Integer> tagCapacities = new HashMap<>();
                     for (int i = 0; i < tagCount; i++) {
-                        tagCapacities.put(ResourceLocation.parse(buf.readUtf()), buf.readVarInt());
+                        tagCapacities.put(Identifier.parse(buf.readUtf()), buf.readVarInt());
                     }
 
                     // explicit item types
                     int itemTypeCount = buf.readVarInt();
-                    Map<ResourceLocation,String> itemTypes = new HashMap<>();
+                    Map<Identifier,String> itemTypes = new HashMap<>();
                     for (int i = 0; i < itemTypeCount; i++) {
-                        itemTypes.put(ResourceLocation.parse(buf.readUtf()), buf.readUtf());
+                        itemTypes.put(Identifier.parse(buf.readUtf()), buf.readUtf());
                     }
 
                     // tag based item types
                     int tagTypeCount = buf.readVarInt();
-                    Map<ResourceLocation,String> tagTypes = new HashMap<>();
+                    Map<Identifier,String> tagTypes = new HashMap<>();
                     for (int i = 0; i < tagTypeCount; i++) {
-                        tagTypes.put(ResourceLocation.parse(buf.readUtf()), buf.readUtf());
+                        tagTypes.put(Identifier.parse(buf.readUtf()), buf.readUtf());
                     }
                     return new RuneSlotDataSync(items, defs, tagCapacities, itemTypes, tagTypes);
                 }

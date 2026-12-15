@@ -1,11 +1,11 @@
 package net.revilodev.runic.screen.custom;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -19,7 +19,7 @@ import net.revilodev.runic.synergy.SynergyRegistry;
 import java.util.*;
 
 public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<ArtisansWorkbenchMenu> {
-    private static final ResourceLocation TEX = ResourceLocation.fromNamespaceAndPath("runic", "textures/gui/container/artisans_workbench.png");
+    private static final Identifier TEX = Identifier.fromNamespaceAndPath("runic", "textures/gui/container/artisans_workbench.png");
     private static final float SCALE = 0.65F;
     private ForgeButton forge;
     private Button cleanse;
@@ -49,8 +49,8 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         Row(Component text, int color, Component tooltip) { this(text, color, tooltip, false, null); }
     }
     private Row heading(String label) { return new Row(Component.literal(label).withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD), 0xffcc55, Component.empty(), true, null); }
-    private void icon(GuiGraphics gg, String name, int x, int y, int size) {
-        gg.blit(ResourceLocation.fromNamespaceAndPath("runic", "textures/gui/icons/" + name + ".png"), x, y, 0, 0, size, size, size, size);
+    private void icon(GuiGraphicsExtractor gg, String name, int x, int y, int size) {
+        gg.blit(Identifier.fromNamespaceAndPath("runic", "textures/gui/icons/" + name + ".png"), x, y, 0, 0, size, size, size, size);
     }
     public ArtisansWorkbenchScreen(ArtisansWorkbenchMenu menu, Inventory inventory, Component title) {
         super(menu, inventory, title); imageWidth = 280; imageHeight = 166;
@@ -85,7 +85,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
     }
     @Override protected void containerTick() { super.containerTick(); sync(); }
     private ItemStack shown() { return !menu.getPreviewStack().isEmpty() && !invalid(menu.getPreviewStack()) ? menu.getPreviewStack() : menu.getGearStack(); }
-    @Override protected void renderBg(GuiGraphics gg, float partial, int mouseX, int mouseY) {
+    @Override protected void renderBg(GuiGraphicsExtractor gg, float partial, int mouseX, int mouseY) {
         gg.blit(TEX, leftPos, topPos, 0, 0, 280, 166, 280, 166);
         // Repaint the banks at their revised coordinates, including slot bevels.
         for (int bank : new int[] {25, 115}) {
@@ -114,9 +114,9 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         // Score area uses the unadorned texture; no score backdrop is drawn.
     }
     
-    private void small(GuiGraphics gg, Component text, int x, int y, int color, boolean shadow) {
+    private void small(GuiGraphicsExtractor gg, Component text, int x, int y, int color, boolean shadow) {
         gg.pose().pushPose(); gg.pose().translate(x, y, 0); gg.pose().scale(SCALE, SCALE, 1);
-        gg.drawString(font, text, 0, 0, color, shadow); gg.pose().popPose();
+        gg.text(font, text, 0, 0, color, shadow); gg.pose().popPose();
     }
     private List<Row> rows(ItemStack item) {
         List<Row> rows = new ArrayList<>(); ItemStack base = menu.getGearStack();
@@ -148,7 +148,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             Component name = rarity.applyTo(net.minecraft.world.item.enchantment.Enchantment.getFullname(e.getKey(), e.getIntValue()));
             boolean added = e.getIntValue() > baseEnchants.getLevel(e.getKey());
             if (added) name = name.copy().withStyle(net.minecraft.ChatFormatting.GREEN);
-            String key = "tooltip.runic." + e.getKey().unwrapKey().orElseThrow().location().getPath();
+            String key = "tooltip.runic." + e.getKey().unwrapKey().orElseThrow().identifier().getPath();
             Component desc = net.minecraft.client.resources.language.I18n.exists(key) ? Component.translatable(key) : Component.literal("Applies " + e.getKey().value().description().getString() + " at level " + e.getIntValue() + ".");
             rows.add(new Row(name, added ? 0x66ff77 : 0xeeeeee, desc));
         });
@@ -171,7 +171,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         for (var attr : GearAttribute.values()) if (GearAttributes.has(item, attr)) rows.add(new Row(attr.displayName().copy().append(" " + GearAttributes.getLevel(item, attr)), attr.color().getColor() == null ? 0xeeeeee : attr.color().getColor(), Component.translatable("tooltip.runic.attribute_desc." + attr.id())));
         return rows;
     }
-    @Override public void render(GuiGraphics gg, int mouseX, int mouseY, float partial) {
+    @Override public void render(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partial) {
         super.render(gg, mouseX, mouseY, partial); ItemStack item = shown(); int x = leftPos + 185, y = topPos + 10;
         if (!ItemStack.isSameItemSameComponents(item, expansionItem)) {
             expansion.clear(); scroll = 0; expansionItem = item.copy();
@@ -189,9 +189,9 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             long now = System.nanoTime(); double blend = lastFrame == 0 ? 1 : 1 - Math.exp(-Math.min(0.1, (now - lastFrame) / 1e9) * 9); lastFrame = now;
             double target = 100.0 * RunicItemData.getCorruption(item) / Math.max(1, RunicConfig.exhaustedCorruptionThreshold()); corruption += (target - corruption) * blend;
             gg.setColor(0.8F, 0.3F, 1F, 1F);
-            gg.blitSprite(ResourceLocation.withDefaultNamespace("hud/experience_bar_background"), x + 2, y + 12, 82, 5);
+            gg.blitSprite(Identifier.withDefaultNamespace("hud/experience_bar_background"), x + 2, y + 12, 82, 5);
             gg.enableScissor(x + 2, y + 12, x + 2 + (int) (82 * Math.clamp(corruption / 100, 0, 1)), y + 17);
-            gg.blitSprite(ResourceLocation.withDefaultNamespace("hud/experience_bar_progress"), x + 2, y + 12, 82, 5); gg.disableScissor(); gg.setColor(1, 1, 1, 1);
+            gg.blitSprite(Identifier.withDefaultNamespace("hud/experience_bar_progress"), x + 2, y + 12, 82, 5); gg.disableScissor(); gg.setColor(1, 1, 1, 1);
             Component corruptionText = Component.literal(String.format(Locale.ROOT, "Corruption %.0f%%", corruption));
             small(gg, corruptionText, x + (86 - Math.round(font.width(corruptionText) * SCALE)) / 2, y + 19, 0xdd99ff, false);
             if (menu.usesCapacity()) small(gg, Component.literal("Capacity " + menu.capacityUsed() + "/" + menu.capacityMaximum() + "%"), x, y + 27, 0x99ddff, false);
@@ -227,13 +227,13 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                     if (row.icon() != null) { icon(gg, row.icon(), textX, drawY, 7); textX += 9; }
                     gg.pose().pushPose(); gg.pose().translate(textX, drawY + 1, 0); gg.pose().scale(SCALE, SCALE, 1);
                     var nameLines = font.split(row.text(), (int) ((leftPos + 265 - textX) / SCALE));
-                    if (!nameLines.isEmpty()) gg.drawString(font, nameLines.getFirst(), 0, 0, row.color(), over);
+                    if (!nameLines.isEmpty()) gg.text(font, nameLines.getFirst(), 0, 0, row.color(), over);
                     gg.pose().popPose();
                     if (expanded > 0 && drawY + 9 < topPos + 114) {
                         gg.enableScissor(x, Math.max(topPos + start - 1, drawY + 9), leftPos + 271, Math.min(topPos + 114, drawY + height));
                         for (int n = 0; n < description.size(); n++) {
                             gg.pose().pushPose(); gg.pose().translate(x + 3, drawY + 10 + n * 7, 0); gg.pose().scale(SCALE, SCALE, 1);
-                            gg.drawString(font, description.get(n), 0, 0, 0xaaaaaa, false); gg.pose().popPose();
+                            gg.text(font, description.get(n), 0, 0, 0xaaaaaa, false); gg.pose().popPose();
                         }
                         gg.disableScissor();
                     }
@@ -261,16 +261,16 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
             Component reason = Component.translatable(tag == null ? "message.runic.invalid" : tag.getString("failure_key"));
             small(gg, Component.literal("Cannot forge (hover)"), x, topPos + 153, 0xff7777, false);
             if (mouseX >= x && mouseX < leftPos + 271 && mouseY >= topPos + 151 && mouseY < topPos + 165)
-                gg.renderTooltip(font, reason, mouseX, mouseY);
+                gg.setTooltipForNextFrame(font, reason, mouseX, mouseY);
         }
         renderForgeAnimation(gg);
-        renderTooltip(gg, mouseX, mouseY);
+        setTooltipForNextFrame(gg, mouseX, mouseY);
     }
-    private void centered(GuiGraphics gg, Component text, int center, int y, float scale, int color) {
+    private void centered(GuiGraphicsExtractor gg, Component text, int center, int y, float scale, int color) {
         gg.pose().pushPose(); gg.pose().translate(center, y, 0); gg.pose().scale(scale, scale, 1);
-        gg.drawString(font, text, -font.width(text) / 2, 0, color, true); gg.pose().popPose();
+        gg.text(font, text, -font.width(text) / 2, 0, color, true); gg.pose().popPose();
     }
-    private void renderForgeAnimation(GuiGraphics gg) {
+    private void renderForgeAnimation(GuiGraphicsExtractor gg) {
         if (animationStarted == 0) return;
         double elapsed = (System.currentTimeMillis() - animationStarted) / 1000.0;
         if (elapsed > 1.1) return;
@@ -283,7 +283,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
                 int py = topPos + (int) Math.round(sy + (27 - sy) * eased - Math.sin(t * Math.PI) * 10);
                 float size = (float) (1 - t * 0.65);
                 gg.pose().pushPose(); gg.pose().translate(px + 8, py + 8, 0); gg.pose().scale(size, size, 1);
-                gg.renderItem(forgingItems.get(i), -8, -8); gg.pose().popPose();
+                gg.item(forgingItems.get(i), -8, -8); gg.pose().popPose();
             }
         } else {
             if (!completionSound && minecraft != null && minecraft.player != null) {
@@ -304,7 +304,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
     private int maximumScroll() { return Math.max(0, contentHeight - viewportHeight()); }
     private int thumbHeight() { return Math.min(viewportHeight(), Math.max(12, viewportHeight() * viewportHeight() / Math.max(1, contentHeight))); }
     private int thumbTop() { return viewportTop() + (maximumScroll() == 0 ? 0 : scroll * (viewportHeight() - thumbHeight()) / maximumScroll()); }
-    private void drawScrollbar(GuiGraphics gg) {
+    private void drawScrollbar(GuiGraphicsExtractor gg) {
         if (maximumScroll() == 0) return;
         gg.fill(leftPos + 268, viewportTop(), leftPos + 271, topPos + 114, 0x66333333);
         gg.fill(leftPos + 268, thumbTop(), leftPos + 271, thumbTop() + thumbHeight(), draggingScroll ? 0xffdddddd : 0xff999999);
@@ -333,7 +333,7 @@ public final class ArtisansWorkbenchScreen extends AbstractContainerScreen<Artis
         if (x >= leftPos + 185 && x < leftPos + 271 && y >= topPos + 35 && y < topPos + 114) { scroll = Math.clamp(scroll - (int) Math.round(vertical * 12), 0, maximumScroll()); hoveredRow = -1; hoverStarted = System.currentTimeMillis(); return true; }
         return super.mouseScrolled(x, y, horizontal, vertical);
     }
-    @Override protected void renderLabels(GuiGraphics gg, int mouseX, int mouseY) { }
+    @Override protected void renderLabels(GuiGraphicsExtractor gg, int mouseX, int mouseY) { }
     private static double attributeValue(ItemStack item, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute, double base) {
         return net.revilodev.runic.item.FundamentalStats.value(item, attribute, net.minecraft.client.Minecraft.getInstance().player);
     }

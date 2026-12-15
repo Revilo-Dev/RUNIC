@@ -64,7 +64,7 @@ public final class SynergyEffects {
     private SynergyEffects() {}
 
     public static void markFrozen(LivingEntity target, LivingEntity attacker, int level) {
-        if (target == null || target.level().isClientSide) return;
+        if (target == null || target.level().isClientSide()) return;
         int clampedLevel = Mth.clamp(level, 1, 2);
         int duration = phaseOneDurationTicks(target, clampedLevel);
         CompoundTag data = target.getPersistentData();
@@ -104,7 +104,7 @@ public final class SynergyEffects {
     }
 
     public static void onWeaponAttack(Player attacker, LivingEntity target, ItemStack weapon, float baseDamage) {
-        if (attacker == null || target == null || weapon.isEmpty() || attacker.level().isClientSide) return;
+        if (attacker == null || target == null || weapon.isEmpty() || attacker.level().isClientSide()) return;
 
         if (has(weapon, SynergyRegistry.BLOODFIRE)) applyBloodfire(attacker, target, weapon);
         if (has(weapon, SynergyRegistry.FROSTBITE)) applyFrostbite(attacker, target, weapon, baseDamage);
@@ -159,7 +159,7 @@ public final class SynergyEffects {
     }
 
     public static void onIncomingDefensiveDamage(LivingEntity target, float amount) {
-        if (target == null || target.level().isClientSide || amount <= 0.0F || target.getMaxHealth() <= 0.0F) return;
+        if (target == null || target.level().isClientSide() || amount <= 0.0F || target.getMaxHealth() <= 0.0F) return;
         if (!hasEquippedSynergy(target, SynergyRegistry.JUGGERNAUT)) return;
         if (amount < target.getMaxHealth() * RunicConfig.juggernautDamageThresholdPercent()) return;
 
@@ -175,7 +175,7 @@ public final class SynergyEffects {
 
 
     public static void onLivingDeath(LivingEntity target, DamageSource source) {
-        if (target == null || target.level().isClientSide) return;
+        if (target == null || target.level().isClientSide()) return;
         CompoundTag data = target.getPersistentData();
         if (data.hasUUID(BLOODFIRE_MARK)) {
             spawnBloodfireDeathParticles(target);
@@ -218,7 +218,7 @@ public final class SynergyEffects {
 
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide) return;
+        if (!(event.getEntity() instanceof LivingEntity entity) || entity.level().isClientSide()) return;
         FrozenState state = frozenState(entity);
         if (state == null) {
             clearFrozenState(entity);
@@ -532,11 +532,11 @@ public final class SynergyEffects {
         return level.getEntitiesOfClass(LivingEntity.class, box, filter);
     }
 
-    private static boolean has(ItemStack stack, net.minecraft.resources.ResourceLocation id) {
+    private static boolean has(ItemStack stack, net.minecraft.resources.Identifier id) {
         return RunicItemData.hasSynergy(stack, id);
     }
 
-    private static boolean hasEquippedSynergy(LivingEntity entity, net.minecraft.resources.ResourceLocation id) {
+    private static boolean hasEquippedSynergy(LivingEntity entity, net.minecraft.resources.Identifier id) {
         for (ItemStack stack : entity.getAllSlots()) {
             if (SynergyRegistry.JUGGERNAUT.equals(id) && !RunicItemTargets.isArmor(stack)) continue;
             if (RunicItemData.hasSynergy(stack, id)) return true;

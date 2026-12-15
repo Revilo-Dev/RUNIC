@@ -2,11 +2,11 @@ package net.revilodev.runic.screen.custom;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -22,8 +22,8 @@ import net.revilodev.runic.screen.custom.recipe.RecipePageButton;
 
 
 public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTableMenu> {
-    private static final ResourceLocation TEX =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/container/etching_table.png");
+    private static final Identifier TEX =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/container/etching_table.png");
 
     private static final int PANEL_W = 147;
     private static final int PANEL_H = 166;
@@ -188,12 +188,12 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
     }
 
     @Override
-    protected void renderBg(GuiGraphics gg, float partialTick, int mouseX, int mouseY) {
+    protected void renderBg(GuiGraphicsExtractor gg, float partialTick, int mouseX, int mouseY) {
         gg.blit(TEX, this.leftPos, this.topPos, 0, 0, this.imageWidth, this.imageHeight, 176, 166);
     }
 
     @Override
-    public void render(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+    public void render(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         super.render(gg, mouseX, mouseY, partialTick);
 
         gg.pose().pushPose();
@@ -219,7 +219,7 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
             if (this.pageForward.visible) this.pageForward.render(gg, mouseX, mouseY, partialTick);
 
             if (this.pageText != null) {
-                gg.drawString(this.font, this.pageText, this.pageTextX, this.pageTextY, 0xFFFFFFFF, false);
+                gg.text(this.font, this.pageText, this.pageTextX, this.pageTextY, 0xFFFFFFFF, false);
             }
 
             gg.pose().popPose();
@@ -227,26 +227,26 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
 
         gg.pose().pushPose();
         gg.pose().translate(0, 0, 1000);
-        this.renderTooltip(gg, mouseX, mouseY);
+        this.setTooltipForNextFrame(gg, mouseX, mouseY);
         gg.pose().popPose();
     }
 
     @Override
-    protected void renderTooltip(GuiGraphics gg, int mouseX, int mouseY) {
+    protected void setTooltipForNextFrame(GuiGraphicsExtractor gg, int mouseX, int mouseY) {
         if (this.recipeBookVisible) {
             Component name = this.recipeBook.getHoveredRecipeName();
             ItemStack hovered = this.recipeBook.getHoveredStack();
 
             if (name != null && !name.getString().isEmpty()) {
-                gg.renderTooltip(this.font, name, mouseX, mouseY);
+                gg.setTooltipForNextFrame(this.font, name, mouseX, mouseY);
             } else if (!hovered.isEmpty()) {
-                gg.renderTooltip(this.font, hovered, mouseX, mouseY);
+                gg.setTooltipForNextFrame(this.font, hovered, mouseX, mouseY);
             }
         }
-        super.renderTooltip(gg, mouseX, mouseY);
+        super.setTooltipForNextFrame(gg, mouseX, mouseY);
     }
 
-    private void renderGhostRecipe(GuiGraphics gg) {
+    private void renderGhostRecipe(GuiGraphicsExtractor gg) {
         if (this.ghostRecipe == null) return;
 
         EtchingTableRecipe r = this.ghostRecipe.value();
@@ -254,7 +254,7 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
         renderGhostIngredient(gg, r.material(), this.menu.getSlot(1));
     }
 
-    private void renderGhostIngredient(GuiGraphics gg, Ingredient ing, Slot slot) {
+    private void renderGhostIngredient(GuiGraphicsExtractor gg, Ingredient ing, Slot slot) {
         ItemStack inSlot = slot.getItem();
         if (!inSlot.isEmpty() && ing.test(inSlot)) return;
 
@@ -265,8 +265,8 @@ public final class EtchingTableScreen extends AbstractContainerScreen<EtchingTab
         int y = this.topPos + slot.y;
 
         gg.fill(x, y, x + 16, y + 16, 0x40FF0000);
-        gg.renderItem(ghost, x, y);
-        gg.renderItemDecorations(this.font, ghost, x, y);
+        gg.item(ghost, x, y);
+        gg.itemDecorations(this.font, ghost, x, y);
     }
 
     private static ItemStack firstStack(Ingredient ing) {

@@ -2,14 +2,14 @@ package net.revilodev.runic.loot.rarity;
 
 import com.google.common.collect.Maps;
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.enchantment.Enchantment;
 
 import java.util.Map;
 import java.util.EnumMap;
 
 public final class EnhancementRarities {
-    private static final Map<ResourceLocation, EnhancementRarity> MAP = Maps.newHashMap();
+    private static final Map<Identifier, EnhancementRarity> MAP = Maps.newHashMap();
     private static final Map<EnhancementRarity, Integer> WEIGHTS = new EnumMap<>(EnhancementRarity.class);
     private static EnhancementRarity DEFAULT = EnhancementRarity.COMMON;
 
@@ -25,11 +25,11 @@ public final class EnhancementRarities {
         DEFAULT = rarity == null ? EnhancementRarity.COMMON : rarity;
     }
 
-    public static void put(ResourceLocation id, EnhancementRarity rarity) {
+    public static void put(Identifier id, EnhancementRarity rarity) {
         if (id != null && rarity != null) MAP.put(id, rarity);
     }
 
-    public static EnhancementRarity get(ResourceLocation id) {
+    public static EnhancementRarity get(Identifier id) {
         return MAP.getOrDefault(id, DEFAULT);
     }
 
@@ -42,7 +42,7 @@ public final class EnhancementRarities {
 
     public static EnhancementRarity getStat(String statId) {
         return MAP.getOrDefault(
-                ResourceLocation.fromNamespaceAndPath("runic", "stat/" + statId),
+                Identifier.fromNamespaceAndPath("runic", "stat/" + statId),
                 DEFAULT
         );
     }
@@ -51,12 +51,12 @@ public final class EnhancementRarities {
         return WEIGHTS.getOrDefault(rarity, rarity.weight());
     }
 
-    public static void replaceAll(Map<ResourceLocation, EnhancementRarity> incoming,
+    public static void replaceAll(Map<Identifier, EnhancementRarity> incoming,
                                   EnhancementRarity def) {
         replaceAll(incoming, def, Map.of());
     }
 
-    public static void replaceAll(Map<ResourceLocation, EnhancementRarity> incoming,
+    public static void replaceAll(Map<Identifier, EnhancementRarity> incoming,
                                   EnhancementRarity def,
                                   Map<EnhancementRarity, Integer> weights) {
         MAP.clear();
@@ -66,8 +66,8 @@ public final class EnhancementRarities {
         setDefault(def);
     }
 
-    public static Map<ResourceLocation, String> exportKeyMap() {
-        Map<ResourceLocation, String> out = Maps.newHashMap();
+    public static Map<Identifier, String> exportKeyMap() {
+        Map<Identifier, String> out = Maps.newHashMap();
         MAP.forEach((id, rarity) -> out.put(id, rarity.key()));
         return out;
     }
@@ -76,9 +76,9 @@ public final class EnhancementRarities {
         return DEFAULT.key();
     }
 
-    public static void importFromNetwork(Map<ResourceLocation, String> incoming,
+    public static void importFromNetwork(Map<Identifier, String> incoming,
                                          String defaultKey) {
-        Map<ResourceLocation, EnhancementRarity> rebuilt = Maps.newHashMap();
+        Map<Identifier, EnhancementRarity> rebuilt = Maps.newHashMap();
         incoming.forEach((id, key) -> {
             EnhancementRarity rarity = EnhancementRarity.fromKey(key, null);
             if (rarity != null) {
@@ -88,6 +88,6 @@ public final class EnhancementRarities {
         replaceAll(rebuilt, EnhancementRarity.fromKey(defaultKey, EnhancementRarity.COMMON));
     }
 
-    public static Map<ResourceLocation, EnhancementRarity> rawMap() { return MAP; }
+    public static Map<Identifier, EnhancementRarity> rawMap() { return MAP; }
     public static EnhancementRarity defaultRarity() { return DEFAULT; }
 }

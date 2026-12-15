@@ -1,6 +1,6 @@
 package net.revilodev.runic.synergy;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.gear.RunicItemData;
@@ -16,20 +16,20 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SynergyRegistry {
-    public static final ResourceLocation SHATTER = synergyId("shatter");
-    public static final ResourceLocation BLOODFIRE = synergyId("bloodfire");
-    public static final ResourceLocation CORROSION = synergyId("corrosion");
-    public static final ResourceLocation FURY = synergyId("fury");
-    public static final ResourceLocation EXECUTIONERS_FURY = FURY;
-    public static final ResourceLocation JUGGERNAUT = synergyId("juggernaut");
-    public static final ResourceLocation TEMPEST = synergyId("tempest");
-    public static final ResourceLocation REAPER = synergyId("reaper");
-    public static final ResourceLocation SOULBURN = synergyId("soulburn");
-    public static final ResourceLocation FROSTBITE = synergyId("frostbite");
-    public static final ResourceLocation VENOM_BURST = synergyId("venom_burst");
-    public static final ResourceLocation BERSERK = synergyId("berserk");
-    public static final ResourceLocation ICE_BURST = synergyId("ice_burst");
-    public static final ResourceLocation ICE_PRISON = ICE_BURST;
+    public static final Identifier SHATTER = synergyId("shatter");
+    public static final Identifier BLOODFIRE = synergyId("bloodfire");
+    public static final Identifier CORROSION = synergyId("corrosion");
+    public static final Identifier FURY = synergyId("fury");
+    public static final Identifier EXECUTIONERS_FURY = FURY;
+    public static final Identifier JUGGERNAUT = synergyId("juggernaut");
+    public static final Identifier TEMPEST = synergyId("tempest");
+    public static final Identifier REAPER = synergyId("reaper");
+    public static final Identifier SOULBURN = synergyId("soulburn");
+    public static final Identifier FROSTBITE = synergyId("frostbite");
+    public static final Identifier VENOM_BURST = synergyId("venom_burst");
+    public static final Identifier BERSERK = synergyId("berserk");
+    public static final Identifier ICE_BURST = synergyId("ice_burst");
+    public static final Identifier ICE_PRISON = ICE_BURST;
 
     private static final Map<PairKey, Definition> DEFINITIONS = new ConcurrentHashMap<>();
 
@@ -50,21 +50,21 @@ public final class SynergyRegistry {
 
     private SynergyRegistry() {}
 
-    public static void register(ResourceLocation inputA, ResourceLocation inputB, ResourceLocation result) {
+    public static void register(Identifier inputA, Identifier inputB, Identifier result) {
         if (inputA == null || inputB == null || result == null) return;
         DEFINITIONS.put(PairKey.of(inputA, inputB), Definition.enabled(inputA, inputB, result));
     }
 
-    public static boolean hasSynergy(ResourceLocation inputA, ResourceLocation inputB) {
+    public static boolean hasSynergy(Identifier inputA, Identifier inputB) {
         return getResult(inputA, inputB).isPresent();
     }
 
-    public static Optional<ResourceLocation> getResult(ResourceLocation inputA, ResourceLocation inputB) {
+    public static Optional<Identifier> getResult(Identifier inputA, Identifier inputB) {
         Definition def = DEFINITIONS.get(PairKey.of(inputA, inputB));
         return def == null ? Optional.empty() : Optional.of(def.result());
     }
 
-    public static List<ResourceLocation> ids() {
+    public static List<Identifier> ids() {
         return DEFINITIONS.values().stream()
                 .map(Definition::result)
                 .distinct()
@@ -74,7 +74,7 @@ public final class SynergyRegistry {
 
     public static List<Definition> possibleSynergies(ItemStack stack) {
         if (stack == null || stack.isEmpty()) return List.of();
-        List<ResourceLocation> applied = EnhancementRefs.collectApplied(stack);
+        List<Identifier> applied = EnhancementRefs.collectApplied(stack);
         if (applied.isEmpty()) return List.of();
 
         List<Definition> out = new ArrayList<>();
@@ -87,10 +87,10 @@ public final class SynergyRegistry {
         return List.copyOf(out);
     }
 
-    public static List<Definition> possibleSynergies(ResourceLocation newlyApplied, ItemStack stack) {
+    public static List<Definition> possibleSynergies(Identifier newlyApplied, ItemStack stack) {
         if (newlyApplied == null || stack == null || stack.isEmpty()) return List.of();
         List<Definition> out = new ArrayList<>();
-        for (ResourceLocation existing : EnhancementRefs.collectApplied(stack)) {
+        for (Identifier existing : EnhancementRefs.collectApplied(stack)) {
             if (existing.equals(newlyApplied)) continue;
             Definition def = DEFINITIONS.get(PairKey.of(newlyApplied, existing));
             if (def != null && def.enabled() && !RunicItemData.hasSynergy(stack, def.result()) && canApplyTo(stack, def.result())) out.add(def);
@@ -98,7 +98,7 @@ public final class SynergyRegistry {
         return List.copyOf(out);
     }
 
-    public static boolean canApplyTo(ItemStack stack, ResourceLocation result) {
+    public static boolean canApplyTo(ItemStack stack, Identifier result) {
         if (stack == null || stack.isEmpty() || result == null) return false;
         if (JUGGERNAUT.equals(result)) {
             return RunicItemTargets.isArmor(stack);
@@ -106,42 +106,42 @@ public final class SynergyRegistry {
         return true;
     }
 
-    public static boolean isSynergy(ResourceLocation id) {
+    public static boolean isSynergy(Identifier id) {
         return id != null && RunicMod.MOD_ID.equals(id.getNamespace()) && id.getPath().startsWith("synergy/");
     }
 
-    public static boolean isRegisteredResult(ResourceLocation id) {
+    public static boolean isRegisteredResult(Identifier id) {
         if (!isSynergy(id)) return false;
         return DEFINITIONS.values().stream().anyMatch(def -> def.result().equals(id));
     }
 
-    public static Optional<Definition> definitionForResult(ResourceLocation id) {
+    public static Optional<Definition> definitionForResult(Identifier id) {
         if (!isSynergy(id)) return Optional.empty();
         return DEFINITIONS.values().stream().filter(def -> def.result().equals(id)).findFirst();
     }
 
-    public static ResourceLocation synergyId(String path) {
-        return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "synergy/" + path);
+    public static Identifier synergyId(String path) {
+        return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "synergy/" + path);
     }
 
-    public static ResourceLocation statId(RuneStatType type) {
-        return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "stat/" + type.id());
+    public static Identifier statId(RuneStatType type) {
+        return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "stat/" + type.id());
     }
 
-    public static ResourceLocation effectId(String namespace, String path) {
-        return ResourceLocation.fromNamespaceAndPath(namespace, path);
+    public static Identifier effectId(String namespace, String path) {
+        return Identifier.fromNamespaceAndPath(namespace, path);
     }
 
 
-    public record Definition(ResourceLocation inputA,
-                             ResourceLocation inputB,
-                             ResourceLocation result,
+    public record Definition(Identifier inputA,
+                             Identifier inputB,
+                             Identifier result,
                              EnhancementCategory categoryA,
                              EnhancementCategory categoryB,
                              int corruption,
                              int weight,
                              boolean enabled) {
-        private static Definition enabled(ResourceLocation inputA, ResourceLocation inputB, ResourceLocation result) {
+        private static Definition enabled(Identifier inputA, Identifier inputB, Identifier result) {
             return new Definition(
                     inputA,
                     inputB,
@@ -154,19 +154,19 @@ public final class SynergyRegistry {
             );
         }
 
-        public ResourceLocation other(ResourceLocation input) {
+        public Identifier other(Identifier input) {
             if (inputA.equals(input)) return inputB;
             if (inputB.equals(input)) return inputA;
             return null;
         }
     }
 
-    private record PairKey(ResourceLocation first, ResourceLocation second) {
-        private static PairKey of(ResourceLocation a, ResourceLocation b) {
+    private record PairKey(Identifier first, Identifier second) {
+        private static PairKey of(Identifier a, Identifier b) {
             return compare(a, b) <= 0 ? new PairKey(a, b) : new PairKey(b, a);
         }
 
-        private static int compare(ResourceLocation a, ResourceLocation b) {
+        private static int compare(Identifier a, Identifier b) {
             String as = a == null ? "" : a.toString();
             String bs = b == null ? "" : b.toString();
             return as.compareTo(bs);
@@ -177,8 +177,8 @@ public final class SynergyRegistry {
         private EnhancementRefs() {}
 
         // collects applied
-        public static List<ResourceLocation> collectApplied(ItemStack stack) {
-            List<ResourceLocation> out = new ArrayList<>();
+        public static List<Identifier> collectApplied(ItemStack stack) {
+            List<Identifier> out = new ArrayList<>();
 
             RuneStats stats = RuneStats.get(stack);
             if (stats != null && !stats.isEmpty()) {
@@ -192,7 +192,7 @@ public final class SynergyRegistry {
                             net.minecraft.world.item.enchantment.ItemEnchantments.EMPTY);
             enchants.entrySet().forEach(entry -> {
                 if (entry.getIntValue() <= 0) return;
-                entry.getKey().unwrapKey().ifPresent(key -> out.add(key.location()));
+                entry.getKey().unwrapKey().ifPresent(key -> out.add(key.identifier()));
             });
 
             return out;

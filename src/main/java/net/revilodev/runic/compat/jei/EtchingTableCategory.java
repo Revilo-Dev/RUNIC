@@ -12,7 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -88,13 +88,13 @@ public final class EtchingTableCategory implements IRecipeCategory<EtchingTableR
                 .orElse(null);
     }
 
-    private static void applyEffect(ItemStack out, ResourceLocation id) {
+    private static void applyEffect(ItemStack out, Identifier id) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        var registry = mc.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var registry = mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
-        Holder<Enchantment> holder = registry.getHolder(key).orElse(null);
+        Holder<Enchantment> holder = registry.get(key).orElse(null);
         if (holder == null || !EtchingItem.isEffectEnchantment(holder)) return;
 
         out.enchant(holder, RuneItem.forcedEtchingEffectLevel(holder));

@@ -4,7 +4,7 @@ import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.AreaEffectCloud;
@@ -25,19 +25,19 @@ public class ModEnchantmentEvents {
     private static final ResourceKey<Enchantment> POISON_CLOUD_KEY =
             ResourceKey.create(
                     Registries.ENCHANTMENT,
-                    ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "poison_cloud")
+                    Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "poison_cloud")
             );
 
     private static final ResourceKey<Enchantment> PAIN_CYCLE_KEY =
             ResourceKey.create(
                     Registries.ENCHANTMENT,
-                    ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "pain_cycle")
+                    Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "pain_cycle")
             );
 
     private static final ResourceKey<Enchantment> COMMITTED_KEY =
             ResourceKey.create(
                     Registries.ENCHANTMENT,
-                    ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "committed")
+                    Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "committed")
             );
 
     @SubscribeEvent
@@ -99,8 +99,8 @@ public class ModEnchantmentEvents {
     }
 
     private static int getLevel(ItemEnchantments ench, RegistryAccess access, ResourceKey<Enchantment> key) {
-        return access.registryOrThrow(Registries.ENCHANTMENT)
-                .getHolder(key)
+        return access.lookupOrThrow(Registries.ENCHANTMENT)
+                .get(key)
                 .map(ench::getLevel)
                 .orElse(0);
     }

@@ -1,7 +1,7 @@
 package net.revilodev.runic.mixin;
 
 import com.mojang.datafixers.util.Pair;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.revilodev.runic.enchanting.EnchantingResource;
 import org.spongepowered.asm.mixin.Mixin;
@@ -18,7 +18,7 @@ abstract class EnchantmentResourceSlotMixin {
     }
 
     @Inject(method = "getNoItemIcon", at = @At("HEAD"), cancellable = true)
-    private void runic$removeVanillaLapisOverlay(CallbackInfoReturnable<Pair<ResourceLocation, ResourceLocation>> callback) {
+    private void runic$removeVanillaLapisOverlay(CallbackInfoReturnable<Pair<Identifier, Identifier>> callback) {
         callback.setReturnValue(null);
     }
 }

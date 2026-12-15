@@ -3,12 +3,12 @@ package net.revilodev.runic.particle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.RandomSource;
 
-public class BloodDropParticle extends TextureSheetParticle {
+public class BloodDropParticle extends SingleQuadParticle {
 
     private final SpriteSet sprites;
 
@@ -18,7 +18,7 @@ public class BloodDropParticle extends TextureSheetParticle {
             double vx, double vy, double vz,
             SpriteSet sprites
     ) {
-        super(level, x, y, z, vx, vy, vz);
+        super(level, x, y, z, vx, vy, vz, sprites.first());
         this.sprites = sprites;
 
         this.setSize(0.10F, 0.10F);
@@ -36,8 +36,8 @@ public class BloodDropParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    protected Layer getLayer() {
+        return Layer.TRANSLUCENT;
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -52,7 +52,8 @@ public class BloodDropParticle extends TextureSheetParticle {
                 SimpleParticleType type,
                 ClientLevel level,
                 double x, double y, double z,
-                double vx, double vy, double vz
+                double vx, double vy, double vz,
+                RandomSource random
         ) {
             return new BloodDropParticle(level, x, y, z, vx, vy, vz, sprites);
         }

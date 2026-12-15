@@ -3,7 +3,7 @@ package net.revilodev.runic.item.custom;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -53,7 +53,7 @@ public class EtchingItem extends Item {
                     && RunicCompat.isStatAvailable(stat);
         }
 
-        ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+        Identifier id = enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null);
         return !UniqueRuneSources.isUniqueEtchingEffect(id)
                 && isEffectEnchantment(enchantment)
                 && !EnchantBlacklist.isBlacklisted(enchantment);
@@ -81,7 +81,7 @@ public class EtchingItem extends Item {
         return stack;
     }
 
-    public static Set<ResourceLocation> allowedEffectIds() {
+    public static Set<Identifier> allowedEffectIds() {
         return RuneItem.allowedEffectIds();
     }
 
@@ -90,7 +90,7 @@ public class EtchingItem extends Item {
     }
 
     public static ItemStack createEffectEtching(Holder<Enchantment> enchantment) {
-        ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+        Identifier id = enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null);
         if (UniqueRuneSources.isUniqueEtchingEffect(id)
                 || !isEffectEnchantment(enchantment)
                 || EnchantBlacklist.isBlacklisted(enchantment)) {
@@ -122,9 +122,9 @@ public class EtchingItem extends Item {
 
     public static RuneStatType statTypeForTableEnchantment(Holder<Enchantment> enchantment) {
         return enchantment.unwrapKey()
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .filter(id -> id.getNamespace().equals(RunicMod.MOD_ID))
-                .map(ResourceLocation::getPath)
+                .map(Identifier::getPath)
                 .filter(path -> path.startsWith("stat/"))
                 .map(path -> RuneStatType.byId(path.substring("stat/".length())))
                 .orElse(null);
@@ -135,7 +135,7 @@ public class EtchingItem extends Item {
         if (stat != null) {
             return EnhancementCategory.forStat(stat);
         }
-        ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+        Identifier id = enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null);
         return EnhancementCategory.forEnchantment(id);
     }
 

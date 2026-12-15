@@ -2,7 +2,7 @@ package net.revilodev.runic.screen.custom;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
@@ -69,7 +69,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         if (!visible) return;
 
         hoveredStack = ItemStack.EMPTY;
@@ -80,10 +80,10 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
         int y1 = y0 + height;
 
         gg.fill(x0, y0, x1, y1, 0xCC000000);
-        gg.renderOutline(x0, y0, width, height, 0xFF404040);
+        gg.outline(x0, y0, width, height, 0xFF404040);
 
         Font font = Minecraft.getInstance().font;
-        gg.drawString(font, Component.literal("Recipes"), x0 + 6, y0 + 4, 0xFFFFFF, false);
+        gg.text(font, Component.literal("Recipes"), x0 + 6, y0 + 4, 0xFFFFFF, false);
 
         int listTop = y0 + HEADER_H;
         int listBottom = y1 - FOOTER_H;
@@ -109,26 +109,26 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             int iconX = rowX + 2;
             int iconY = rowY + 2;
 
-            gg.renderItem(out, iconX, iconY);
-            gg.renderItemDecorations(font, out, iconX, iconY);
+            gg.item(out, iconX, iconY);
+            gg.itemDecorations(font, out, iconX, iconY);
 
             int nameX = iconX + 20;
             int nameY = rowY + 6;
-            gg.drawString(font, out.getHoverName(), nameX, nameY, 0xE0E0E0, false);
+            gg.text(font, out.getHoverName(), nameX, nameY, 0xE0E0E0, false);
 
             if (mouseX >= iconX && mouseX < iconX + 16 && mouseY >= iconY && mouseY < iconY + 16) {
                 hoveredStack = out;
             }
 
             if (mouseX >= rowX && mouseX < rowX + rowW && mouseY >= rowY && mouseY < rowY + ENTRY_H) {
-                gg.renderOutline(rowX, rowY, rowW, ENTRY_H, 0xFF606060);
+                gg.outline(rowX, rowY, rowW, ENTRY_H, 0xFF606060);
             }
         }
 
         int footerTop = y1 - FOOTER_H + 6;
         int footerX = x0 + 6;
 
-        gg.drawString(font, Component.literal("Selected:"), footerX, footerTop, 0xFFFFFF, false);
+        gg.text(font, Component.literal("Selected:"), footerX, footerTop, 0xFFFFFF, false);
 
         if (selectedIndex >= 0 && selectedIndex < recipes.size()) {
             EtchingTableRecipe r = recipes.get(selectedIndex).value();
@@ -138,25 +138,25 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             ItemStack mat = firstStack(r.material());
             ItemStack out = r.result().copy();
 
-            gg.renderItem(base, footerX, iconsY);
-            gg.renderItemDecorations(font, base, footerX, iconsY);
+            gg.item(base, footerX, iconsY);
+            gg.itemDecorations(font, base, footerX, iconsY);
 
-            gg.drawString(font, Component.literal("+"), footerX + 20, iconsY + 4, 0xFFFFFF, false);
+            gg.text(font, Component.literal("+"), footerX + 20, iconsY + 4, 0xFFFFFF, false);
 
-            gg.renderItem(mat, footerX + 32, iconsY);
-            gg.renderItemDecorations(font, mat, footerX + 32, iconsY);
+            gg.item(mat, footerX + 32, iconsY);
+            gg.itemDecorations(font, mat, footerX + 32, iconsY);
 
-            gg.drawString(font, Component.literal("ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢"), footerX + 52, iconsY + 4, 0xFFFFFF, false);
+            gg.text(font, Component.literal("ÃƒÂ¢Ã¢â‚¬Â Ã¢â‚¬â„¢"), footerX + 52, iconsY + 4, 0xFFFFFF, false);
 
-            gg.renderItem(out, footerX + 68, iconsY);
-            gg.renderItemDecorations(font, out, footerX + 68, iconsY);
+            gg.item(out, footerX + 68, iconsY);
+            gg.itemDecorations(font, out, footerX + 68, iconsY);
 
             Optional<?> stat = r.stat();
             Optional<?> effect = r.effect();
 
             int infoY = iconsY + 20;
-            if (stat.isPresent()) gg.drawString(font, Component.literal("Stat: " + stat.get()), footerX, infoY, 0xC0C0C0, false);
-            if (effect.isPresent()) gg.drawString(font, Component.literal("Effect: " + effect.get()), footerX, infoY + 10, 0xC0C0C0, false);
+            if (stat.isPresent()) gg.text(font, Component.literal("Stat: " + stat.get()), footerX, infoY, 0xC0C0C0, false);
+            if (effect.isPresent()) gg.text(font, Component.literal("Effect: " + effect.get()), footerX, infoY + 10, 0xC0C0C0, false);
         }
     }
 

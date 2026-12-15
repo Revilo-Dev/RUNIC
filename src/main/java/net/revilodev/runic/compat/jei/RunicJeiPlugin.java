@@ -11,10 +11,11 @@ import mezz.jei.api.registration.IGuiHandlerRegistration;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -37,11 +38,11 @@ import java.util.List;
 
 @JeiPlugin
 public final class RunicJeiPlugin implements IModPlugin {
-    private static final ResourceLocation UID =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "jei_plugin");
+    private static final Identifier UID =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "jei_plugin");
 
     @Override
-    public ResourceLocation getPluginUid() {
+    public Identifier getPluginUid() {
         return UID;
     }
 
@@ -54,12 +55,7 @@ public final class RunicJeiPlugin implements IModPlugin {
     public void registerRecipes(IRecipeRegistration registration) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level != null) {
-            List<EtchingTableRecipe> recipes = mc.level.getRecipeManager()
-                    .getAllRecipesFor(ModRecipeTypes.ETCHING_TABLE.get())
-                    .stream()
-                    .map(RecipeHolder::value)
-                    .toList();
-            registration.addRecipes(EtchingTableCategory.TYPE, recipes);
+            registration.addRecipes(EtchingTableCategory.TYPE, List.of());
         }
 
         registerRuneInfo(registration);
@@ -82,7 +78,7 @@ public final class RunicJeiPlugin implements IModPlugin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        var registry = mc.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        HolderLookup.RegistryLookup<Enchantment> registry = mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         List<ItemStack> extra = new ArrayList<>();
         extra.addAll(buildRuneStacks(registry));
         extra.addAll(buildEtchingStacks(registry));
@@ -95,7 +91,7 @@ public final class RunicJeiPlugin implements IModPlugin {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
-        var registry = mc.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        HolderLookup.RegistryLookup<Enchantment> registry = mc.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         for (RuneStatType type : RuneStatType.values()) {
             if (!RunicCompat.isStatAvailable(type)) continue;
             ItemStack stack = RuneItem.createStatRune(RandomSource.create(), type);
@@ -109,16 +105,16 @@ public final class RunicJeiPlugin implements IModPlugin {
             );
         }
 
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
-            Holder<Enchantment> holder = registry.getHolder(key).orElse(null);
+            Holder<Enchantment> holder = registry.get(key).orElse(null);
             if (holder == null) continue;
 
             ItemStack stack = RuneItem.createEffectRune(holder);
             if (stack.isEmpty()) continue;
 
             String descKey = "tooltip.runic." + id.getPath();
-            Component desc = I18n.exists(descKey)
+            Component desc = net.minecraft.locale.Language.getInstance().has(descKey)
                     ? Component.translatable(descKey)
                     : Component.literal("Applies " + holder.value().description().getString() + ".");
 
@@ -129,7 +125,7 @@ public final class RunicJeiPlugin implements IModPlugin {
             );
         }
 
-        for (ResourceLocation id : MythicRuneRegistry.ids()) {
+        for (Identifier id : MythicRuneRegistry.ids()) {
             ItemStack stack = RuneItem.createMythicRune(id);
             if (!stack.isEmpty()) {
                 registration.addIngredientInfo(
@@ -151,7 +147,7 @@ public final class RunicJeiPlugin implements IModPlugin {
         );
 
         for (ItemStack stack : relics) {
-            ResourceLocation relicId = RelicRegistry.relicItemId(stack);
+            Identifier relicId = RelicRegistry.relicItemId(stack);
             if (relicId == null) continue;
 
             List<Component> lines = new ArrayList<>();
@@ -161,7 +157,7 @@ public final class RunicJeiPlugin implements IModPlugin {
     }
 
 
-    private static List<ItemStack> buildRuneStacks(net.minecraft.core.Registry<Enchantment> registry) {
+    private static List<ItemStack> buildRuneStacks(HolderLookup.RegistryLookup<Enchantment> registry) {
         List<ItemStack> out = new ArrayList<>();
 
         for (RuneStatType type : RuneStatType.values()) {
@@ -170,16 +166,16 @@ public final class RunicJeiPlugin implements IModPlugin {
             if (!stack.isEmpty()) out.add(stack);
         }
 
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
-            Holder<Enchantment> holder = registry.getHolder(key).orElse(null);
+            Holder<Enchantment> holder = registry.get(key).orElse(null);
             if (holder == null) continue;
 
             ItemStack stack = RuneItem.createEffectRune(holder);
             if (!stack.isEmpty()) out.add(stack);
         }
 
-        for (ResourceLocation id : MythicRuneRegistry.ids()) {
+        for (Identifier id : MythicRuneRegistry.ids()) {
             ItemStack stack = RuneItem.createMythicRune(id);
             if (!stack.isEmpty()) out.add(stack);
         }
@@ -188,7 +184,7 @@ public final class RunicJeiPlugin implements IModPlugin {
     }
 
     // builds etching stacks
-    private static List<ItemStack> buildEtchingStacks(net.minecraft.core.Registry<Enchantment> registry) {
+    private static List<ItemStack> buildEtchingStacks(HolderLookup.RegistryLookup<Enchantment> registry) {
         List<ItemStack> out = new ArrayList<>();
 
         for (RuneStatType type : RuneStatType.values()) {
@@ -198,10 +194,10 @@ public final class RunicJeiPlugin implements IModPlugin {
             if (!stack.isEmpty()) out.add(stack);
         }
 
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             if (UniqueRuneSources.isUniqueEtchingEffect(id)) continue;
             ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
-            Holder<Enchantment> holder = registry.getHolder(key).orElse(null);
+            Holder<Enchantment> holder = registry.get(key).orElse(null);
             if (holder == null) continue;
 
             ItemStack stack = EtchingItem.createEffectEtching(holder);

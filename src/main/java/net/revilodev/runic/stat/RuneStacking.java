@@ -1,6 +1,7 @@
 package net.revilodev.runic.stat;
 
 import net.minecraft.world.item.ItemStack;
+import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.gear.RunicDataMigration;
 import net.revilodev.runic.registry.ModDataComponents;
 
@@ -17,6 +18,10 @@ public final class RuneStacking {
         RunicDataMigration.migrate(stack);
         Map<RuneStatType, Integer> stacks = stack.get(ModDataComponents.RUNE_STAT_STACKS.get());
         return Math.max(1, stacks == null ? 0 : stacks.getOrDefault(type, 0));
+    }
+
+    public static boolean canAdd(ItemStack stack, RuneStatType type) {
+        return type != null && (RunicConfig.runeStacking() || !RuneStats.get(stack).has(type));
     }
     public static void increment(ItemStack stack, RuneStatType type, int previous) {
         if (type == null) return;

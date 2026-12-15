@@ -20,16 +20,9 @@ import net.minecraft.world.phys.BlockHitResult;
 import net.revilodev.runic.screen.custom.EtchingTableMenu;
 
 public class EtchingTableBlock extends HorizontalDirectionalBlock {
-    public static final MapCodec<EtchingTableBlock> CODEC = simpleCodec(EtchingTableBlock::new);
-
     public EtchingTableBlock(Properties props) {
         super(props);
         this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
-    }
-
-    @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
     }
 
     @Override
@@ -54,13 +47,13 @@ public class EtchingTableBlock extends HorizontalDirectionalBlock {
 
     @Override
     protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-        if (!level.isClientSide && player instanceof ServerPlayer sp) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
             MenuProvider provider = new SimpleMenuProvider(
                     (id, inv, ply) -> EtchingTableMenu.server(id, inv, level, pos),
                     Component.translatable("block.runic.etching_table")
             );
             sp.openMenu(provider, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 }

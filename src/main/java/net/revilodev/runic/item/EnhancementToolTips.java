@@ -8,7 +8,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -48,7 +48,7 @@ public final class EnhancementToolTips {
             appendMythicRune(tooltip, stack);
             return true;
         }
-        ResourceLocation synergyId = RuneItem.getItemSynergyId(stack);
+        Identifier synergyId = RuneItem.getItemSynergyId(stack);
         if (synergyId != null) {
             appendSynergyRune(tooltip, synergyId);
             return true;
@@ -124,8 +124,8 @@ public final class EnhancementToolTips {
     private static void addEnchantments(Map<String, EnchLine> out, ItemEnchantments ench) {
         ench.entrySet().forEach(e -> {
             Holder<Enchantment> h = e.getKey();
-            String key = h.unwrapKey().map(k -> k.location().toString()).orElse(h.toString());
-            ResourceLocation id = h.unwrapKey().map(ResourceKey::location).orElse(null);
+            String key = h.unwrapKey().map(k -> k.identifier().toString()).orElse(h.toString());
+            Identifier id = h.unwrapKey().map(ResourceKey::identifier).orElse(null);
 
             int lvl = Math.max(1, Math.min(h.value().getMaxLevel(), e.getIntValue()));
 
@@ -163,14 +163,14 @@ public final class EnhancementToolTips {
         return out;
     }
 
-    private record EnchLine(Component name, int level, EnhancementRarity rarity, ResourceLocation id) {}
+    private record EnchLine(Component name, int level, EnhancementRarity rarity, Identifier id) {}
 
-    private static boolean hideRuneOnlyLevel(boolean isRune, ResourceLocation id) {
+    private static boolean hideRuneOnlyLevel(boolean isRune, Identifier id) {
         return isRune && UniqueRuneSources.isUniqueEtchingEffect(id);
     }
 
     private static void appendMythicRune(List<Component> tooltip, ItemStack stack) {
-        ResourceLocation id = MythicRuneRegistry.getItemRuneId(stack);
+        Identifier id = MythicRuneRegistry.getItemRuneId(stack);
         MythicRuneDefinition definition = MythicRuneRegistry.get(id);
         if (definition == null) {
             tooltip.add(Component.translatable("tooltip.runic.mythic_unknown").withStyle(ChatFormatting.RED));
@@ -189,7 +189,7 @@ public final class EnhancementToolTips {
         tooltip.add(EnhancementCategory.FORBIDDEN.line());
     }
 
-    private static void appendSynergyRune(List<Component> tooltip, ResourceLocation id) {
+    private static void appendSynergyRune(List<Component> tooltip, Identifier id) {
         String path = id.getPath().substring("synergy/".length());
         String icon = SynergyRegistry.JUGGERNAUT.equals(id) ? "\u26E8" : STAR;
         tooltip.add(Component.literal(icon + " ").withStyle(ChatFormatting.GOLD)
@@ -240,7 +240,7 @@ public final class EnhancementToolTips {
         return String.format(Locale.ROOT, "%.1f", rounded);
     }
 
-    private static String descriptionKey(ResourceLocation id) {
+    private static String descriptionKey(Identifier id) {
         if (id == null) return null;
         return "tooltip.runic." + id.getPath();
     }
@@ -287,6 +287,7 @@ public final class EnhancementToolTips {
             case FANGS -> "Chance to summon evoker fangs on hit.";
             case STONE -> "Gain temporary resistance after a heavy hit.";
             case AEGIS -> "Chance to negate an incoming hit.";
+            case BLOCK_CHANCE -> "Chance for a held shield to block an incoming attack.";
             case JUMP_HEIGHT -> "Increases leaping height.";
             case POWER -> "Increases ranged damage.";
             case ABILITY_POWER -> "Increases ability damage and scaling.";

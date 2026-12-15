@@ -2,7 +2,7 @@ package net.revilodev.runic.runes;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.revilodev.runic.RunicConfig;
 
@@ -11,116 +11,116 @@ import java.util.Set;
 
 public final class RunicEffectEnchantments {
     // built in effect whitelist
-    private static final Set<ResourceLocation> BUILTIN_EFFECTS = Set.of(
-            ResourceLocation.fromNamespaceAndPath("aether", "renewal"),
+    private static final Set<Identifier> BUILTIN_EFFECTS = Set.of(
+            Identifier.fromNamespaceAndPath("aether", "renewal"),
 
-            ResourceLocation.fromNamespaceAndPath("combat_roll", "acrobat"),
-            ResourceLocation.fromNamespaceAndPath("combat_roll", "longfooted"),
-            ResourceLocation.fromNamespaceAndPath("combat_roll", "multi_roll"),
+            Identifier.fromNamespaceAndPath("combat_roll", "acrobat"),
+            Identifier.fromNamespaceAndPath("combat_roll", "longfooted"),
+            Identifier.fromNamespaceAndPath("combat_roll", "multi_roll"),
 
-            ResourceLocation.fromNamespaceAndPath("create", "capacity"),
-            ResourceLocation.fromNamespaceAndPath("create", "potato_recovery"),
+            Identifier.fromNamespaceAndPath("create", "capacity"),
+            Identifier.fromNamespaceAndPath("create", "potato_recovery"),
 
-            ResourceLocation.fromNamespaceAndPath("deeperdarker", "catalysis"),
-            ResourceLocation.fromNamespaceAndPath("deeperdarker", "discharge"),
-            ResourceLocation.fromNamespaceAndPath("deeperdarker", "sculk_smite"),
+            Identifier.fromNamespaceAndPath("deeperdarker", "catalysis"),
+            Identifier.fromNamespaceAndPath("deeperdarker", "discharge"),
+            Identifier.fromNamespaceAndPath("deeperdarker", "sculk_smite"),
 
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "discharge"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "ensnaring"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "lolths_curse"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "purification"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "voltaic_shot"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "discharge"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "ensnaring"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "lolths_curse"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "purification"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "voltaic_shot"),
 
-            ResourceLocation.fromNamespaceAndPath("expanded_combat", "blocking"),
-            ResourceLocation.fromNamespaceAndPath("expanded_combat", "ground_slam"),
+            Identifier.fromNamespaceAndPath("expanded_combat", "blocking"),
+            Identifier.fromNamespaceAndPath("expanded_combat", "ground_slam"),
 
-            ResourceLocation.fromNamespaceAndPath("farmersdelight", "backstabbing"),
+            Identifier.fromNamespaceAndPath("farmersdelight", "backstabbing"),
 
-            ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "mystical_enlightenment"),
-            ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "soul_siphoner"),
+            Identifier.fromNamespaceAndPath("mysticalagriculture", "mystical_enlightenment"),
+            Identifier.fromNamespaceAndPath("mysticalagriculture", "soul_siphoner"),
 
-            ResourceLocation.fromNamespaceAndPath("simplyswords", "catalysis"),
-            ResourceLocation.fromNamespaceAndPath("simplyswords", "fire_react"),
-            ResourceLocation.fromNamespaceAndPath("simplyswords", "soul_siphoner"),
+            Identifier.fromNamespaceAndPath("simplyswords", "catalysis"),
+            Identifier.fromNamespaceAndPath("simplyswords", "fire_react"),
+            Identifier.fromNamespaceAndPath("simplyswords", "soul_siphoner"),
 
-            ResourceLocation.fromNamespaceAndPath("supplementaries", "stasis"),
+            Identifier.fromNamespaceAndPath("supplementaries", "stasis"),
 
-            ResourceLocation.fromNamespaceAndPath("twilightforest", "chill_aura"),
-            ResourceLocation.fromNamespaceAndPath("twilightforest", "destruction"),
-            ResourceLocation.fromNamespaceAndPath("twilightforest", "fire_react"),
+            Identifier.fromNamespaceAndPath("twilightforest", "chill_aura"),
+            Identifier.fromNamespaceAndPath("twilightforest", "destruction"),
+            Identifier.fromNamespaceAndPath("twilightforest", "fire_react"),
 
-            ResourceLocation.withDefaultNamespace("aqua_affinity"),
-            ResourceLocation.withDefaultNamespace("depth_strider"),
-            ResourceLocation.withDefaultNamespace("feather_falling"),
+            Identifier.withDefaultNamespace("aqua_affinity"),
+            Identifier.withDefaultNamespace("depth_strider"),
+            Identifier.withDefaultNamespace("feather_falling"),
 
-            ResourceLocation.withDefaultNamespace("binding_curse"),
-            ResourceLocation.withDefaultNamespace("breach"),
-            ResourceLocation.withDefaultNamespace("channeling"),
-            ResourceLocation.withDefaultNamespace("density"),
-            ResourceLocation.withDefaultNamespace("flame"),
-            ResourceLocation.withDefaultNamespace("impaling"),
-            ResourceLocation.withDefaultNamespace("infinity"),
-            ResourceLocation.withDefaultNamespace("looting"),
-            ResourceLocation.withDefaultNamespace("luck_of_the_sea"),
-            ResourceLocation.withDefaultNamespace("multishot"),
-            ResourceLocation.withDefaultNamespace("respiration"),
-            ResourceLocation.withDefaultNamespace("riptide"),
-            ResourceLocation.withDefaultNamespace("fortune"),
-            ResourceLocation.withDefaultNamespace("frost_walker"),
-            ResourceLocation.withDefaultNamespace("loyalty"),
-            ResourceLocation.withDefaultNamespace("lure"),
-            ResourceLocation.withDefaultNamespace("mending"),
-            ResourceLocation.withDefaultNamespace("piercing"),
-            ResourceLocation.withDefaultNamespace("punch"),
-            ResourceLocation.withDefaultNamespace("silk_touch"),
-            ResourceLocation.withDefaultNamespace("soul_speed"),
-            ResourceLocation.withDefaultNamespace("swift_sneak"),
-            ResourceLocation.withDefaultNamespace("thorns"),
-            ResourceLocation.withDefaultNamespace("vanishing_curse"),
-            ResourceLocation.withDefaultNamespace("wind_burst")
+            Identifier.withDefaultNamespace("binding_curse"),
+            Identifier.withDefaultNamespace("breach"),
+            Identifier.withDefaultNamespace("channeling"),
+            Identifier.withDefaultNamespace("density"),
+            Identifier.withDefaultNamespace("flame"),
+            Identifier.withDefaultNamespace("impaling"),
+            Identifier.withDefaultNamespace("infinity"),
+            Identifier.withDefaultNamespace("looting"),
+            Identifier.withDefaultNamespace("luck_of_the_sea"),
+            Identifier.withDefaultNamespace("multishot"),
+            Identifier.withDefaultNamespace("respiration"),
+            Identifier.withDefaultNamespace("riptide"),
+            Identifier.withDefaultNamespace("fortune"),
+            Identifier.withDefaultNamespace("frost_walker"),
+            Identifier.withDefaultNamespace("loyalty"),
+            Identifier.withDefaultNamespace("lure"),
+            Identifier.withDefaultNamespace("mending"),
+            Identifier.withDefaultNamespace("piercing"),
+            Identifier.withDefaultNamespace("punch"),
+            Identifier.withDefaultNamespace("silk_touch"),
+            Identifier.withDefaultNamespace("soul_speed"),
+            Identifier.withDefaultNamespace("swift_sneak"),
+            Identifier.withDefaultNamespace("thorns"),
+            Identifier.withDefaultNamespace("vanishing_curse"),
+            Identifier.withDefaultNamespace("wind_burst")
     );
 
-    private static Set<ResourceLocation> loadedEffects = new HashSet<>(BUILTIN_EFFECTS);
+    private static Set<Identifier> loadedEffects = new HashSet<>(BUILTIN_EFFECTS);
 
     private RunicEffectEnchantments() {
     }
 
-    public static Set<ResourceLocation> allowedEffectIds() {
-        Set<ResourceLocation> allowed = new HashSet<>(loadedEffects);
+    public static Set<Identifier> allowedEffectIds() {
+        Set<Identifier> allowed = new HashSet<>(loadedEffects);
         allowed.addAll(RunicConfig.enchantmentWhitelist());
         return Set.copyOf(allowed);
     }
 
     public static boolean isEffectEnchantment(Holder<Enchantment> holder) {
         return holder.unwrapKey()
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .map(id -> loadedEffects.contains(id) || RunicConfig.isEnchantmentWhitelisted(id))
                 .orElse(false);
     }
 
-    public static void replaceDatapackEffects(Set<ResourceLocation> additions, Set<ResourceLocation> removals) {
+    public static void replaceDatapackEffects(Set<Identifier> additions, Set<Identifier> removals) {
         // datapacks extend then prune the builtin list
-        Set<ResourceLocation> next = new HashSet<>(BUILTIN_EFFECTS);
+        Set<Identifier> next = new HashSet<>(BUILTIN_EFFECTS);
         next.addAll(additions);
         next.removeAll(removals);
         loadedEffects = next;
     }
 
-    public static void importFromNetwork(Set<ResourceLocation> ids) {
+    public static void importFromNetwork(Set<Identifier> ids) {
         // client copy from server sync
         loadedEffects = new HashSet<>(ids);
     }
 
-    public static void register(ResourceLocation id) {
+    public static void register(Identifier id) {
         if (id == null) return;
-        Set<ResourceLocation> next = new HashSet<>(loadedEffects);
+        Set<Identifier> next = new HashSet<>(loadedEffects);
         next.add(id);
         loadedEffects = next;
     }
 
-    public static void unregister(ResourceLocation id) {
+    public static void unregister(Identifier id) {
         if (id == null) return;
-        Set<ResourceLocation> next = new HashSet<>(loadedEffects);
+        Set<Identifier> next = new HashSet<>(loadedEffects);
         next.remove(id);
         loadedEffects = next;
     }

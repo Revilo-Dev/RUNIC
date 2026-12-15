@@ -1,16 +1,14 @@
 package net.revilodev.runic.client;
 
-import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.RenderType;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.block.BlockModelRenderState;
+import net.minecraft.client.renderer.block.model.BlockDisplayContext;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.effect.MobEffectInstance;
-import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.Blocks;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -18,15 +16,14 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RenderGuiEvent;
 import net.neoforged.neoforge.client.event.RenderLivingEvent;
-import net.neoforged.neoforge.client.model.data.ModelData;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.effect.ModMobEffects;
 import net.revilodev.runic.synergy.SynergyEffects;
 
 @EventBusSubscriber(modid = RunicMod.MOD_ID, value = Dist.CLIENT)
 public final class FrozenClientEffects {
-    private static final ResourceLocation SNOW_OUTLINE =
-            ResourceLocation.withDefaultNamespace("textures/misc/powder_snow_outline.png");
+    private static final Identifier SNOW_OUTLINE =
+            Identifier.withDefaultNamespace("textures/misc/powder_snow_outline.png");
 
     private FrozenClientEffects() {}
 
@@ -46,65 +43,50 @@ public final class FrozenClientEffects {
     @SubscribeEvent
     public static void onFrozenOverlay(RenderGuiEvent.Pre event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || SynergyEffects.frozenPhase(mc.player) <= 0) return;
+        if (mc.player == null || SynergyEffects.frozenPhase(mc.player) <= 0) return;
 
-        GuiGraphics gg = event.getGuiGraphics();
+        GuiGraphicsExtractor gg = event.getGuiGraphics();
         int w = gg.guiWidth();
         int h = gg.guiHeight();
 
-        RenderSystem.enableBlend();
-        gg.setColor(1.0F, 1.0F, 1.0F, 0.45F);
-        gg.blit(SNOW_OUTLINE, 0, 0, 0, 0.0F, 0.0F, w, h, w, h);
-        gg.setColor(0.82F, 0.93F, 1.0F, 1.0F);
+        gg.blit(RenderPipelines.GUI_TEXTURED, SNOW_OUTLINE, 0, 0, 0.0F, 0.0F, w, h, w, h, 0x73FFFFFF);
         gg.fill(0, 0, w, h, 0x30A6D8FF);
-        gg.setColor(1.0F, 1.0F, 1.0F, 1.0F);
-        RenderSystem.disableBlend();
     }
 
     @SubscribeEvent
-    public static void onLivingPre(RenderLivingEvent.Pre<?, ?> event) {
-        LivingEntity entity = event.getEntity();
-        int phase = frozenPhase(entity);
-        if (phase <= 0) return;
+    public static void onLivingPre(RenderLivingEvent.Pre<?, ?, ?> event) {
+        var state = event.getRenderState();
+        if (!state.isFullyFrozen) return;
 
-        float strength = phase == 1 ? 0.025F : 0.0125F;
-        double time = (entity.tickCount + event.getPartialTick()) * 0.9D;
+        float strength = 0.025F;
+        double time = state.ageInTicks * 0.9D;
         double x = Math.sin(time * 2.7D) * strength;
         double z = Math.cos(time * 2.1D) * strength;
         event.getPoseStack().translate(x, 0.0D, z);
     }
 
     @SubscribeEvent
-    public static void onLivingPost(RenderLivingEvent.Post<?, ?> event) {
-        LivingEntity entity = event.getEntity();
-        if (frozenPhase(entity) <= 0) return;
+    public static void onLivingPost(RenderLivingEvent.Post<?, ?, ?> event) {
+        var state = event.getRenderState();
+        if (!state.isFullyFrozen) return;
 
-        drawIceCube(entity, event.getPoseStack(), event.getMultiBufferSource());
+        drawIceCube(state.boundingBoxWidth, state.boundingBoxHeight,
+                event.getPoseStack(), event.getSubmitNodeCollector());
     }
 
-    private static void drawIceCube(LivingEntity entity, com.mojang.blaze3d.vertex.PoseStack poseStack,
-                                    MultiBufferSource buffers) {
-        float width = Math.max(0.2F, entity.getBbWidth() + 0.18F);
-        float height = Math.max(0.2F, entity.getBbHeight() + 0.18F);
+    private static void drawIceCube(float entityWidth, float entityHeight,
+                                    com.mojang.blaze3d.vertex.PoseStack poseStack,
+                                    SubmitNodeCollector collector) {
+        float width = Math.max(0.2F, entityWidth + 0.18F);
+        float height = Math.max(0.2F, entityHeight + 0.18F);
 
         poseStack.pushPose();
         poseStack.translate(-width * 0.5F, 0.0F, -width * 0.5F);
         poseStack.scale(width, height, width);
-        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(
-                Blocks.ICE.defaultBlockState(),
-                poseStack,
-                buffers,
-                LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                ModelData.EMPTY,
-                RenderType.entityTranslucent(TextureAtlas.LOCATION_BLOCKS)
-        );
+        BlockModelRenderState renderState = new BlockModelRenderState();
+        Minecraft.getInstance().getBlockModelResolver().update(
+                renderState, Blocks.ICE.defaultBlockState(), BlockDisplayContext.create());
+        renderState.submit(poseStack, collector, LightCoordsUtil.FULL_BRIGHT, 0, 0);
         poseStack.popPose();
-    }
-
-    // frozen phase
-    private static int frozenPhase(LivingEntity entity) {
-        MobEffectInstance effect = entity.getEffect(ModMobEffects.FROZEN);
-        return effect == null ? 0 : (effect.getAmplifier() >= 2 ? 2 : 1);
     }
 }

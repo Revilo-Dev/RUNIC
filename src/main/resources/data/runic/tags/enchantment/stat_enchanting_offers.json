@@ -30,6 +30,7 @@
     "runic:stat/fangs",
     "runic:stat/stone",
     "runic:stat/aegis",
+    "runic:stat/block_chance",
     "runic:stat/jump_height",
     "runic:stat/power",
     "runic:stat/ability_power"

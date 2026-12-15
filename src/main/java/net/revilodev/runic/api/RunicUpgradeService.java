@@ -4,7 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -31,10 +31,10 @@ import java.util.Optional;
 public final class RunicUpgradeService {
     public enum Reason { NONE, EMPTY_STACK, UNKNOWN_TYPE, INVALID_UPGRADE, NO_SLOTS, CAPACITY_EXCEEDED, INVALID_TARGET, CANCELLED }
 
-    private static final ResourceLocation STAT = id("stat");
-    private static final ResourceLocation EFFECT = id("effect");
-    private static final ResourceLocation MYTHIC = id("mythic");
-    private static final ResourceLocation ATTRIBUTE = id("attribute");
+    private static final Identifier STAT = id("stat");
+    private static final Identifier EFFECT = id("effect");
+    private static final Identifier MYTHIC = id("mythic");
+    private static final Identifier ATTRIBUTE = id("attribute");
 
     private RunicUpgradeService() {}
 
@@ -42,7 +42,7 @@ public final class RunicUpgradeService {
                                                HolderLookup.Provider registries, RandomSource random) {
         if (stack == null || stack.isEmpty()) return RunicUpgradePreview.rejected(Reason.EMPTY_STACK, ItemStack.EMPTY);
         if (upgrade == null) return RunicUpgradePreview.rejected(Reason.INVALID_UPGRADE, stack);
-        RunicUpgradeType type = ModRunicUpgradeTypes.REGISTRY.get(upgrade.type());
+        RunicUpgradeType type = ModRunicUpgradeTypes.REGISTRY.get(upgrade.type()).map(Holder.Reference::value).orElse(null);
         if (type == null) return RunicUpgradePreview.rejected(Reason.UNKNOWN_TYPE, stack);
         if (!type.accepts(stack, upgrade)) return RunicUpgradePreview.rejected(Reason.INVALID_UPGRADE, stack);
         if (type.consumesSlot()) {
@@ -119,5 +119,5 @@ public final class RunicUpgradeService {
         return false;
     }
 
-    private static ResourceLocation id(String path) { return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, path); }
+    private static Identifier id(String path) { return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, path); }
 }

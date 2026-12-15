@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
@@ -85,18 +85,18 @@ public final class ModDataComponents {
                             .networkSynchronized(ByteBufCodecs.VAR_INT)
                             .build());
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> MYTHIC_RUNE_ITEM =
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Identifier>> MYTHIC_RUNE_ITEM =
             DATA_COMPONENT_TYPES.register("mythic_rune_item", () ->
-                    DataComponentType.<ResourceLocation>builder()
-                            .persistent(ResourceLocation.CODEC)
-                            .networkSynchronized(ByteBufCodecs.fromCodec(ResourceLocation.CODEC))
+                    DataComponentType.<Identifier>builder()
+                            .persistent(Identifier.CODEC)
+                            .networkSynchronized(ByteBufCodecs.fromCodec(Identifier.CODEC))
                             .build());
 
-    public static final DeferredHolder<DataComponentType<?>, DataComponentType<ResourceLocation>> RUNE_BASE_ITEM =
+    public static final DeferredHolder<DataComponentType<?>, DataComponentType<Identifier>> RUNE_BASE_ITEM =
             DATA_COMPONENT_TYPES.register("rune_base_item", () ->
-                    DataComponentType.<ResourceLocation>builder()
-                            .persistent(ResourceLocation.CODEC)
-                            .networkSynchronized(ByteBufCodecs.fromCodec(ResourceLocation.CODEC))
+                    DataComponentType.<Identifier>builder()
+                            .persistent(Identifier.CODEC)
+                            .networkSynchronized(ByteBufCodecs.fromCodec(Identifier.CODEC))
                             .build());
 
     public static final DeferredHolder<DataComponentType<?>, DataComponentType<Integer>> RUNIC_DATA_VERSION =

@@ -3,7 +3,7 @@ package net.revilodev.runic.item;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.stat.RuneStatType;
 
@@ -37,7 +37,7 @@ public enum EnhancementCategory {
             case ATTACK_DAMAGE, ATTACK_SPEED, ATTACK_RANGE, SWEEPING_RANGE, DRAW_SPEED, LEECHING_CHANCE,
                  POWER, FANGS -> OFFENSIVE;
             case RESISTANCE, FIRE_RESISTANCE, BLAST_RESISTANCE, PROJECTILE_RESISTANCE, KNOCKBACK_RESISTANCE,
-                 HEALTH, TOUGHNESS, STONE, AEGIS, DURABILITY -> DEFENSIVE;
+                 HEALTH, TOUGHNESS, STONE, AEGIS, BLOCK_CHANCE, DURABILITY -> DEFENSIVE;
             case STUN_CHANCE, FLAME_CHANCE, FREEZING_CHANCE, BLEEDING_CHANCE, SHOCKING_CHANCE, POISON_CHANCE,
                  WITHERING_CHANCE, WEAKENING_CHANCE, NETHER_DAMAGE, UNDEAD_DAMAGE -> ELEMENTAL;
             case MOVEMENT_SPEED, MINING_SPEED, JUMP_HEIGHT, ABILITY_POWER -> UTILITY;
@@ -45,7 +45,7 @@ public enum EnhancementCategory {
     }
 
 
-    public static EnhancementCategory forEnchantment(ResourceLocation id) {
+    public static EnhancementCategory forEnchantment(Identifier id) {
         if (id == null) {
             return UTILITY;
         }
@@ -98,7 +98,7 @@ public enum EnhancementCategory {
         };
     }
 
-    public static EnhancementCategory getCategory(ResourceLocation id) {
+    public static EnhancementCategory getCategory(Identifier id) {
         if (id == null) return UTILITY;
         if (id.getNamespace().equals(RunicMod.MOD_ID) && id.getPath().startsWith("stat/")) {
             RuneStatType type = RuneStatType.byId(id.getPath().substring("stat/".length()));

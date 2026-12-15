@@ -1,6 +1,6 @@
 package net.revilodev.runic.runes;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -9,7 +9,7 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.projectile.AbstractArrow;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
 import net.minecraft.world.entity.projectile.EvokerFangs;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
@@ -146,7 +146,7 @@ public final class CombatHandler {
     }
 
     private static float applyCreatureBonuses(RuneStats stats, LivingEntity target, float amount) {
-        ResourceLocation id = target.getType().builtInRegistryHolder().key().location();
+        Identifier id = target.getType().builtInRegistryHolder().key().identifier();
         String path = id.getPath();
 
         float bonus = 0.0F;

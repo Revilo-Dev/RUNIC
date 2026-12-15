@@ -1,6 +1,6 @@
 package net.revilodev.runic.gear;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.registry.ModDataComponents;
@@ -58,30 +58,30 @@ public final class RunicItemData {
         return Math.min(RunicConfig.maxSynergyChance(), RunicConfig.baseSynergyChance() + getSynergyPotential(stack) * RunicConfig.synergyPotentialBonus());
     }
 
-    public static List<ResourceLocation> getSynergies(ItemStack stack) { return state(stack).synergies(); }
-    public static boolean hasSynergy(ItemStack stack, ResourceLocation id) { return id != null && getSynergies(stack).contains(id); }
+    public static List<Identifier> getSynergies(ItemStack stack) { return state(stack).synergies(); }
+    public static boolean hasSynergy(ItemStack stack, Identifier id) { return id != null && getSynergies(stack).contains(id); }
 
-    public static void addSynergy(ItemStack stack, ResourceLocation id) {
+    public static void addSynergy(ItemStack stack, Identifier id) {
         if (id == null || hasSynergy(stack, id)) return;
-        List<ResourceLocation> values = new ArrayList<>(getSynergies(stack));
+        List<Identifier> values = new ArrayList<>(getSynergies(stack));
         values.add(id);
         setState(stack, state(stack).withSynergies(values));
     }
 
-    public static void removeSynergy(ItemStack stack, ResourceLocation id) {
+    public static void removeSynergy(ItemStack stack, Identifier id) {
         if (id == null) return;
-        List<ResourceLocation> values = new ArrayList<>(getSynergies(stack));
+        List<Identifier> values = new ArrayList<>(getSynergies(stack));
         if (values.remove(id)) setState(stack, state(stack).withSynergies(values));
     }
 
     public static void clearSynergies(ItemStack stack) { setState(stack, state(stack).withSynergies(List.of())); }
     public static void clearMythicRunes(ItemStack stack) { setState(stack, state(stack).withMythicRunes(List.of())); }
-    public static List<ResourceLocation> getMythicRunes(ItemStack stack) { return state(stack).mythicRunes(); }
-    public static boolean hasMythicRune(ItemStack stack, ResourceLocation id) { return id != null && getMythicRunes(stack).contains(id); }
+    public static List<Identifier> getMythicRunes(ItemStack stack) { return state(stack).mythicRunes(); }
+    public static boolean hasMythicRune(ItemStack stack, Identifier id) { return id != null && getMythicRunes(stack).contains(id); }
 
-    public static void addMythicRune(ItemStack stack, ResourceLocation id) {
+    public static void addMythicRune(ItemStack stack, Identifier id) {
         if (id == null || hasMythicRune(stack, id)) return;
-        List<ResourceLocation> values = new ArrayList<>(getMythicRunes(stack));
+        List<Identifier> values = new ArrayList<>(getMythicRunes(stack));
         values.add(id);
         setState(stack, state(stack).withMythicRunes(values));
     }
@@ -89,14 +89,14 @@ public final class RunicItemData {
     public static boolean hasRelicSocket(ItemStack stack) { return state(stack).relicSocket(); }
     public static boolean hasEmptyRelicSocket(ItemStack stack) { return hasRelicSocket(stack) && !hasRelic(stack); }
     public static boolean hasRelic(ItemStack stack) { return state(stack).relic().isPresent(); }
-    public static ResourceLocation getRelicId(ItemStack stack) { return state(stack).relic().orElse(null); }
+    public static Identifier getRelicId(ItemStack stack) { return state(stack).relic().orElse(null); }
 
     public static void setRelicSocket(ItemStack stack, boolean value) {
         RunicState current = state(stack);
         setState(stack, current.withRelic(value, value ? current.relic() : java.util.Optional.empty()));
     }
 
-    public static void setRelic(ItemStack stack, ResourceLocation id) {
+    public static void setRelic(ItemStack stack, Identifier id) {
         RunicState current = state(stack);
         setState(stack, current.withRelic(true, java.util.Optional.ofNullable(id)));
     }

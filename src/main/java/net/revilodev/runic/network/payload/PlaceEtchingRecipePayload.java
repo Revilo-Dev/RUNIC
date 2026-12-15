@@ -3,7 +3,7 @@ package net.revilodev.runic.network.payload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.neoforge.network.handling.IPayloadContext;
 import net.revilodev.runic.RunicMod;
@@ -12,12 +12,12 @@ import net.revilodev.runic.screen.custom.EtchingTableMenu;
 
 import java.util.Optional;
 
-public record PlaceEtchingRecipePayload(ResourceLocation recipeId) implements CustomPacketPayload {
+public record PlaceEtchingRecipePayload(Identifier recipeId) implements CustomPacketPayload {
     public static final Type<PlaceEtchingRecipePayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "place_etching_recipe"));
+            new Type<>(Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "place_etching_recipe"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, PlaceEtchingRecipePayload> STREAM_CODEC =
-            StreamCodec.composite(ResourceLocation.STREAM_CODEC, PlaceEtchingRecipePayload::recipeId, PlaceEtchingRecipePayload::new);
+            StreamCodec.composite(Identifier.STREAM_CODEC, PlaceEtchingRecipePayload::recipeId, PlaceEtchingRecipePayload::new);
 
     @Override
     public Type<? extends CustomPacketPayload> type() {

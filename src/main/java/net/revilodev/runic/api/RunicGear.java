@@ -1,7 +1,7 @@
 package net.revilodev.runic.api;
 
 import net.minecraft.core.Holder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -23,6 +23,9 @@ public final class RunicGear {
         RuneSlots.syncUsedToContents(gear);
         if (RuneSlots.enabled() && RuneSlots.remaining(gear) < 1) return RuneStats.empty();
         RuneStats before = RuneStats.get(gear);
+        for (RuneStatType type : template.view().keySet()) {
+            if (!RuneStacking.canAdd(gear, type)) return RuneStats.empty();
+        }
         RuneStats rolled = RuneStats.rollForApplication(template, random, etching);
         RuneStats result = RuneStats.combine(before, rolled);
         RuneStats.set(gear, result);
@@ -59,7 +62,7 @@ public final class RunicGear {
         RuneSlots.syncUsedToContents(gear);
     }
 
-    public static void addMythic(ItemStack gear, ResourceLocation id) {
+    public static void addMythic(ItemStack gear, Identifier id) {
         if (gear.isEmpty() || id == null) return;
         RuneSlots.syncUsedToContents(gear);
         if (RuneSlots.enabled() && RuneSlots.remaining(gear) < 1) return;

@@ -4,7 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.EquipmentSlotGroup;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -35,12 +35,12 @@ public final class RuneAttributeApplier {
     }
 
     private static boolean isRunicModifier(AttributeModifier mod) {
-        ResourceLocation id = mod.id();
+        Identifier id = mod.id();
         return id != null && RunicMod.MOD_ID.equals(id.getNamespace());
     }
 
     private static boolean isVanillaBaseModifier(AttributeModifier mod) {
-        ResourceLocation id = mod.id();
+        Identifier id = mod.id();
         return id != null
                 && "minecraft".equals(id.getNamespace())
                 && id.getPath().startsWith("base_");
@@ -49,8 +49,8 @@ public final class RuneAttributeApplier {
     private static String makeKey(Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
                                   AttributeModifier modifier,
                                   EquipmentSlotGroup slotGroup) {
-        ResourceLocation attrKey = BuiltInRegistries.ATTRIBUTE.getKey(attribute.value());
-        ResourceLocation modId = modifier.id();
+        Identifier attrKey = BuiltInRegistries.ATTRIBUTE.getKey(attribute.value());
+        Identifier modId = modifier.id();
         return (attrKey != null ? attrKey : "null") + "|" + slotGroup.name() + "|" + (modId != null ? modId : "null");
     }
 
@@ -166,7 +166,7 @@ public final class RuneAttributeApplier {
         float value = stats.get(type);
         if (value == 0.0F) return;
 
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RunicMod.MOD_ID,
                 "stat." + name + "." + slotGroup.name().toLowerCase()
         );
@@ -188,7 +188,7 @@ public final class RuneAttributeApplier {
         float percent = stats.get(type);
         if (percent == 0.0F) return;
 
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RunicMod.MOD_ID,
                 "stat." + name + "." + slotGroup.name().toLowerCase()
         );
@@ -210,7 +210,7 @@ public final class RuneAttributeApplier {
         float percent = stats.get(type);
         if (percent <= 0.0F) return;
 
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RunicMod.MOD_ID,
                 "stat." + name + "." + slotGroup.name().toLowerCase()
         );

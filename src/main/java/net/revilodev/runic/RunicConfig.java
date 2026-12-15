@@ -1,6 +1,6 @@
 package net.revilodev.runic;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.event.config.ModConfigEvent;
 import net.neoforged.neoforge.common.ModConfigSpec;
@@ -30,6 +30,7 @@ public final class RunicConfig {
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RUNE_SLOT_BLACKLIST_RAW;
     private static final ModConfigSpec.ConfigValue<List<? extends String>> RUNE_SLOT_WHITELIST_RAW;
     private static final ModConfigSpec.BooleanValue DISABLE_RUNE_SLOTS;
+    private static final ModConfigSpec.BooleanValue RUNE_STACKING;
     private static final ModConfigSpec.IntValue DEFAULT_WEAPON_RUNE_SLOTS;
     private static final ModConfigSpec.BooleanValue DISABLE_RUNIC_LOOT;
     private static final ModConfigSpec.BooleanValue DISABLE_INSCRIPTION_CRAFTING;
@@ -205,6 +206,7 @@ public final class RunicConfig {
 
     private static final AtomicBoolean DISABLE_ALL_CACHE = new AtomicBoolean(false);
     private static final AtomicBoolean DISABLE_RUNE_SLOTS_CACHE = new AtomicBoolean(false);
+    private static final AtomicBoolean RUNE_STACKING_CACHE = new AtomicBoolean(true);
     private static final AtomicBoolean DISABLE_RUNIC_LOOT_CACHE = new AtomicBoolean(false);
     private static final AtomicBoolean DISABLE_INSCRIPTION_CRAFTING_CACHE = new AtomicBoolean(false);
     private static volatile double BASE_SYNERGY_CHANCE_CACHE = 0.20D;
@@ -375,13 +377,13 @@ public final class RunicConfig {
     private static volatile int ICE_PRISON_DURATION_TICKS_CACHE = 40;
     private static volatile double ICE_PRISON_BOSS_DURATION_MULTIPLIER_CACHE = 0.25D;
     private static volatile int ICE_PRISON_COOLDOWN_TICKS_CACHE = 100;
-    private static final AtomicReference<Set<ResourceLocation>> BLACKLIST_CACHE =
+    private static final AtomicReference<Set<Identifier>> BLACKLIST_CACHE =
             new AtomicReference<>(Set.of());
-    private static final AtomicReference<Set<ResourceLocation>> ENCHANTMENT_WHITELIST_CACHE =
+    private static final AtomicReference<Set<Identifier>> ENCHANTMENT_WHITELIST_CACHE =
             new AtomicReference<>(Set.of());
-    private static final AtomicReference<Set<ResourceLocation>> RUNE_SLOT_BLACKLIST_CACHE =
+    private static final AtomicReference<Set<Identifier>> RUNE_SLOT_BLACKLIST_CACHE =
             new AtomicReference<>(Set.of());
-    private static final AtomicReference<Map<ResourceLocation, Integer>> RUNE_SLOT_WHITELIST_CACHE =
+    private static final AtomicReference<Map<Identifier, Integer>> RUNE_SLOT_WHITELIST_CACHE =
             new AtomicReference<>(Map.of());
     private static volatile int DEFAULT_WEAPON_RUNE_SLOTS_CACHE = 4;
     private static final AtomicReference<Set<String>> DISABLED_STATS_CACHE =
@@ -399,7 +401,7 @@ public final class RunicConfig {
                 .defineList(
                         "enchant_blacklist.blacklisted",
                         List.of(),
-                        o -> o instanceof String s && ResourceLocation.tryParse(s) != null
+                        o -> o instanceof String s && Identifier.tryParse(s) != null
                 );
 
         ENCHANTMENT_WHITELIST_RAW = builder
@@ -429,6 +431,10 @@ public final class RunicConfig {
         DISABLE_RUNE_SLOTS = builder
                 .comment("When true, rune slots are ignored and no longer limit applying runes or etchings")
                 .define("mechanics.disable_rune_slots", false);
+
+        RUNE_STACKING = builder
+                .comment("When true, multiple stat runes of the same type can be applied to one item")
+                .define("mechanics.rune_stacking", true);
 
         DEFAULT_WEAPON_RUNE_SLOTS = builder
                 .comment("Rune slots assigned to weapons that use RUNIC's fallback weapon allocation.")
@@ -647,15 +653,15 @@ public final class RunicConfig {
         modBus.addListener(RunicConfig::onConfigReloading);
     }
 
-    public static Set<ResourceLocation> blacklistedEnchantments() {
+    public static Set<Identifier> blacklistedEnchantments() {
         return BLACKLIST_CACHE.get();
     }
 
-    public static Set<ResourceLocation> enchantmentWhitelist() {
+    public static Set<Identifier> enchantmentWhitelist() {
         return ENCHANTMENT_WHITELIST_CACHE.get();
     }
 
-    public static boolean isEnchantmentWhitelisted(ResourceLocation enchantmentId) {
+    public static boolean isEnchantmentWhitelisted(Identifier enchantmentId) {
         return enchantmentId != null && ENCHANTMENT_WHITELIST_CACHE.get().contains(enchantmentId);
     }
 
@@ -663,11 +669,11 @@ public final class RunicConfig {
         return !ENCHANTMENT_WHITELIST_CACHE.get().isEmpty();
     }
 
-    public static boolean isRuneSlotBlacklisted(ResourceLocation itemId) {
+    public static boolean isRuneSlotBlacklisted(Identifier itemId) {
         return itemId != null && RUNE_SLOT_BLACKLIST_CACHE.get().contains(itemId);
     }
 
-    public static Integer runeSlotWhitelistCount(ResourceLocation itemId) {
+    public static Integer runeSlotWhitelistCount(Identifier itemId) {
         return itemId == null ? null : RUNE_SLOT_WHITELIST_CACHE.get().get(itemId);
     }
 
@@ -681,6 +687,10 @@ public final class RunicConfig {
 
     public static boolean disableRuneSlots() {
         return DISABLE_RUNE_SLOTS_CACHE.get();
+    }
+
+    public static boolean runeStacking() {
+        return RUNE_STACKING_CACHE.get();
     }
 
     public static boolean disableRunicLoot() {
@@ -884,9 +894,9 @@ public final class RunicConfig {
                         DISABLED_STATS_RAW.set(next);
                     }
                 } else {
-                    ResourceLocation rl = key.contains(":")
-                            ? ResourceLocation.tryParse(key)
-                            : ResourceLocation.withDefaultNamespace(key);
+                    Identifier rl = key.contains(":")
+                            ? Identifier.tryParse(key)
+                            : Identifier.withDefaultNamespace(key);
                     if (rl == null) return false;
                     java.util.List<String> next = new java.util.ArrayList<>(BLACKLIST_RAW.get());
                     String id = rl.toString();
@@ -911,21 +921,21 @@ public final class RunicConfig {
 
 
     private static void rebuildCache() {
-        Set<ResourceLocation> parsed = BLACKLIST_RAW.get().stream()
-                .map(ResourceLocation::tryParse)
+        Set<Identifier> parsed = BLACKLIST_RAW.get().stream()
+                .map(Identifier::tryParse)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
-        Set<ResourceLocation> enchantmentWhitelist = ENCHANTMENT_WHITELIST_RAW.get().stream()
+        Set<Identifier> enchantmentWhitelist = ENCHANTMENT_WHITELIST_RAW.get().stream()
                 .map(String::trim)
-                .map(ResourceLocation::tryParse)
+                .map(Identifier::tryParse)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
-        Set<ResourceLocation> runeSlotBlacklist = RUNE_SLOT_BLACKLIST_RAW.get().stream()
+        Set<Identifier> runeSlotBlacklist = RUNE_SLOT_BLACKLIST_RAW.get().stream()
                 .map(String::trim)
-                .map(ResourceLocation::tryParse)
+                .map(Identifier::tryParse)
                 .filter(Objects::nonNull)
                 .collect(Collectors.toUnmodifiableSet());
-        Map<ResourceLocation, Integer> runeSlotWhitelist = parseRuneSlotWhitelist(RUNE_SLOT_WHITELIST_RAW.get());
+        Map<Identifier, Integer> runeSlotWhitelist = parseRuneSlotWhitelist(RUNE_SLOT_WHITELIST_RAW.get());
         Set<String> disabledStats = DISABLED_STATS_RAW.get().stream()
                 .filter(Objects::nonNull)
                 .map(Object::toString)
@@ -935,6 +945,7 @@ public final class RunicConfig {
 
         boolean disableAll = DISABLE_ALL.get();
         boolean disableRuneSlots = DISABLE_RUNE_SLOTS.get();
+        boolean runeStacking = RUNE_STACKING.get();
         DEFAULT_WEAPON_RUNE_SLOTS_CACHE = DEFAULT_WEAPON_RUNE_SLOTS.get();
         boolean disableRunicLoot = DISABLE_RUNIC_LOOT.get();
         boolean disableInscriptionCrafting = DISABLE_INSCRIPTION_CRAFTING.get();
@@ -1113,6 +1124,7 @@ public final class RunicConfig {
         DISABLED_STATS_CACHE.set(disabledStats);
         DISABLE_ALL_CACHE.set(disableAll);
         DISABLE_RUNE_SLOTS_CACHE.set(disableRuneSlots);
+        RUNE_STACKING_CACHE.set(runeStacking);
         DISABLE_RUNIC_LOOT_CACHE.set(disableRunicLoot);
         DISABLE_INSCRIPTION_CRAFTING_CACHE.set(disableInscriptionCrafting);
 
@@ -1121,13 +1133,13 @@ public final class RunicConfig {
         EnchantBlacklist.setDisableAll(disableAll);
     }
 
-    private static Map<ResourceLocation, Integer> parseRuneSlotWhitelist(List<? extends String> entries) {
-        Map<ResourceLocation, Integer> parsed = new LinkedHashMap<>();
+    private static Map<Identifier, Integer> parseRuneSlotWhitelist(List<? extends String> entries) {
+        Map<Identifier, Integer> parsed = new LinkedHashMap<>();
         for (String entry : entries) {
             if (entry == null) continue;
             int separator = entry.lastIndexOf('=');
             if (separator <= 0 || separator == entry.length() - 1) continue;
-            ResourceLocation itemId = ResourceLocation.tryParse(entry.substring(0, separator).trim());
+            Identifier itemId = Identifier.tryParse(entry.substring(0, separator).trim());
             if (itemId == null) continue;
             try {
                 parsed.put(itemId, Math.max(0, Integer.parseInt(entry.substring(separator + 1).trim())));

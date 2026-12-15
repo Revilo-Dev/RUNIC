@@ -4,7 +4,7 @@ import com.mojang.serialization.Codec;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -87,10 +87,10 @@ public final class RuneStats {
     // rebuild enum keyed stats from saved ids
     public static RuneStats load(CompoundTag tag) {
         EnumMap<RuneStatType, Float> map = new EnumMap<>(RuneStatType.class);
-        for (String key : tag.getAllKeys()) {
+        for (String key : tag.keySet()) {
             RuneStatType type = RuneStatType.byId(key);
             if (type != null) {
-                map.put(type, tag.getFloat(key));
+                map.put(type, tag.getFloatOr(key, 0.0F));
             }
         }
         return map.isEmpty() ? EMPTY : new RuneStats(map);
@@ -190,7 +190,7 @@ public final class RuneStats {
             return EMPTY;
         }
         // stats live under one custom data key
-        return load(root.getCompound(NBT_KEY));
+        return load(root.getCompoundOrEmpty(NBT_KEY));
     }
 
     public static void set(ItemStack stack, RuneStats stats) {
@@ -206,7 +206,7 @@ public final class RuneStats {
             else stack.set(ModDataComponents.RUNE_STAT_STACKS.get(), Map.copyOf(counts));
         }
         if (!value.isEmpty()) {
-            ResourceLocation itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+            Identifier itemId = BuiltInRegistries.ITEM.getKey(stack.getItem());
             if (itemId != null) stack.set(ModDataComponents.RUNE_BASE_ITEM.get(), itemId);
         } else stack.remove(ModDataComponents.RUNE_BASE_ITEM.get());
         RuneAttributeApplier.rebuild(stack, value);
@@ -215,8 +215,8 @@ public final class RuneStats {
     public static boolean needsRebuildForCurrentItem(ItemStack stack) {
         RuneStats stats = get(stack);
         if (stats == null || stats.isEmpty()) return false;
-        ResourceLocation storedId = stack.get(ModDataComponents.RUNE_BASE_ITEM.get());
-        ResourceLocation currentId = BuiltInRegistries.ITEM.getKey(stack.getItem());
+        Identifier storedId = stack.get(ModDataComponents.RUNE_BASE_ITEM.get());
+        Identifier currentId = BuiltInRegistries.ITEM.getKey(stack.getItem());
         return storedId == null || currentId == null || !currentId.equals(storedId);
     }
 
@@ -224,7 +224,8 @@ public final class RuneStats {
         if (entity == null || type == null) return 0.0F;
         float total = 0.0F;
         // sum every equipped item with runic stats
-        for (ItemStack stack : entity.getAllSlots()) {
+        for (net.minecraft.world.entity.EquipmentSlot slot : net.minecraft.world.entity.EquipmentSlot.VALUES) {
+            ItemStack stack = entity.getItemBySlot(slot);
             if (!stack.isEmpty()) {
                 total += get(stack).get(type);
             }

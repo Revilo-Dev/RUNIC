@@ -6,7 +6,7 @@ import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.recipes.ShapedRecipeBuilder;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.ItemLike;
@@ -59,75 +59,76 @@ public final class ModRecipeProvider extends RecipeProvider {
         STAT_MATERIALS.put(RuneStatType.FANGS, Items.EVOKER_SPAWN_EGG);
         STAT_MATERIALS.put(RuneStatType.STONE, Items.TUFF);
         STAT_MATERIALS.put(RuneStatType.AEGIS, Items.TOTEM_OF_UNDYING);
+        STAT_MATERIALS.put(RuneStatType.BLOCK_CHANCE, Items.SHIELD);
         STAT_MATERIALS.put(RuneStatType.JUMP_HEIGHT, Items.SLIME_BLOCK);
         STAT_MATERIALS.put(RuneStatType.POWER, Items.NETHER_STAR);
         STAT_MATERIALS.put(RuneStatType.ABILITY_POWER, Items.EXPERIENCE_BOTTLE);
     }
 
-    private static final List<ResourceLocation> EFFECTS = List.of(
-            ResourceLocation.fromNamespaceAndPath("aether", "renewal"),
+    private static final List<Identifier> EFFECTS = List.of(
+            Identifier.fromNamespaceAndPath("aether", "renewal"),
 
-            ResourceLocation.fromNamespaceAndPath("combat_roll", "acrobat"),
-            ResourceLocation.fromNamespaceAndPath("combat_roll", "longfooted"),
-            ResourceLocation.fromNamespaceAndPath("combat_roll", "multi_roll"),
+            Identifier.fromNamespaceAndPath("combat_roll", "acrobat"),
+            Identifier.fromNamespaceAndPath("combat_roll", "longfooted"),
+            Identifier.fromNamespaceAndPath("combat_roll", "multi_roll"),
 
-            ResourceLocation.fromNamespaceAndPath("create", "capacity"),
-            ResourceLocation.fromNamespaceAndPath("create", "potato_recovery"),
+            Identifier.fromNamespaceAndPath("create", "capacity"),
+            Identifier.fromNamespaceAndPath("create", "potato_recovery"),
 
-            ResourceLocation.fromNamespaceAndPath("deeperdarker", "discharge"),
-            ResourceLocation.fromNamespaceAndPath("deeperdarker", "sculk_smite"),
+            Identifier.fromNamespaceAndPath("deeperdarker", "discharge"),
+            Identifier.fromNamespaceAndPath("deeperdarker", "sculk_smite"),
 
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "discharge"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "ensnaring"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "lolths_curse"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "purification"),
-            ResourceLocation.fromNamespaceAndPath("dungeons_arise", "voltaic_shot"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "discharge"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "ensnaring"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "lolths_curse"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "purification"),
+            Identifier.fromNamespaceAndPath("dungeons_arise", "voltaic_shot"),
 
-            ResourceLocation.fromNamespaceAndPath("expanded_combat", "blocking"),
-            ResourceLocation.fromNamespaceAndPath("expanded_combat", "ground_slam"),
+            Identifier.fromNamespaceAndPath("expanded_combat", "blocking"),
+            Identifier.fromNamespaceAndPath("expanded_combat", "ground_slam"),
 
-            ResourceLocation.fromNamespaceAndPath("farmersdelight", "backstabbing"),
+            Identifier.fromNamespaceAndPath("farmersdelight", "backstabbing"),
 
-            ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "mystical_enlightenment"),
+            Identifier.fromNamespaceAndPath("mysticalagriculture", "mystical_enlightenment"),
             
 
-            ResourceLocation.fromNamespaceAndPath("supplementaries", "stasis"),
+            Identifier.fromNamespaceAndPath("supplementaries", "stasis"),
 
-            ResourceLocation.fromNamespaceAndPath("twilightforest", "chill_aura"),
-            ResourceLocation.fromNamespaceAndPath("twilightforest", "destruction"),
+            Identifier.fromNamespaceAndPath("twilightforest", "chill_aura"),
+            Identifier.fromNamespaceAndPath("twilightforest", "destruction"),
 
-            ResourceLocation.withDefaultNamespace("aqua_affinity"),
-            ResourceLocation.withDefaultNamespace("depth_strider"),
-            ResourceLocation.withDefaultNamespace("feather_falling"),
+            Identifier.withDefaultNamespace("aqua_affinity"),
+            Identifier.withDefaultNamespace("depth_strider"),
+            Identifier.withDefaultNamespace("feather_falling"),
 
-            ResourceLocation.withDefaultNamespace("binding_curse"),
-            ResourceLocation.withDefaultNamespace("breach"),
-            ResourceLocation.withDefaultNamespace("channeling"),
-            ResourceLocation.withDefaultNamespace("density"),
-            ResourceLocation.withDefaultNamespace("flame"),
-            ResourceLocation.withDefaultNamespace("impaling"),
-            ResourceLocation.withDefaultNamespace("infinity"),
-            ResourceLocation.withDefaultNamespace("looting"),
-            ResourceLocation.withDefaultNamespace("luck_of_the_sea"),
-            ResourceLocation.withDefaultNamespace("multishot"),
-            ResourceLocation.withDefaultNamespace("respiration"),
-            ResourceLocation.withDefaultNamespace("riptide"),
-            ResourceLocation.withDefaultNamespace("fortune"),
-            ResourceLocation.withDefaultNamespace("frost_walker"),
-            ResourceLocation.withDefaultNamespace("loyalty"),
-            ResourceLocation.withDefaultNamespace("lure"),
-            ResourceLocation.withDefaultNamespace("mending"),
-            ResourceLocation.withDefaultNamespace("piercing"),
-            ResourceLocation.withDefaultNamespace("punch"),
-            ResourceLocation.withDefaultNamespace("silk_touch"),
-            ResourceLocation.withDefaultNamespace("soul_speed"),
-            ResourceLocation.withDefaultNamespace("swift_sneak"),
-            ResourceLocation.withDefaultNamespace("thorns"),
-            ResourceLocation.withDefaultNamespace("vanishing_curse"),
-            ResourceLocation.withDefaultNamespace("wind_burst")
+            Identifier.withDefaultNamespace("binding_curse"),
+            Identifier.withDefaultNamespace("breach"),
+            Identifier.withDefaultNamespace("channeling"),
+            Identifier.withDefaultNamespace("density"),
+            Identifier.withDefaultNamespace("flame"),
+            Identifier.withDefaultNamespace("impaling"),
+            Identifier.withDefaultNamespace("infinity"),
+            Identifier.withDefaultNamespace("looting"),
+            Identifier.withDefaultNamespace("luck_of_the_sea"),
+            Identifier.withDefaultNamespace("multishot"),
+            Identifier.withDefaultNamespace("respiration"),
+            Identifier.withDefaultNamespace("riptide"),
+            Identifier.withDefaultNamespace("fortune"),
+            Identifier.withDefaultNamespace("frost_walker"),
+            Identifier.withDefaultNamespace("loyalty"),
+            Identifier.withDefaultNamespace("lure"),
+            Identifier.withDefaultNamespace("mending"),
+            Identifier.withDefaultNamespace("piercing"),
+            Identifier.withDefaultNamespace("punch"),
+            Identifier.withDefaultNamespace("silk_touch"),
+            Identifier.withDefaultNamespace("soul_speed"),
+            Identifier.withDefaultNamespace("swift_sneak"),
+            Identifier.withDefaultNamespace("thorns"),
+            Identifier.withDefaultNamespace("vanishing_curse"),
+            Identifier.withDefaultNamespace("wind_burst")
     );
 
-    private static final Map<ResourceLocation, ItemLike> EFFECT_MATERIALS = new LinkedHashMap<>();
+    private static final Map<Identifier, ItemLike> EFFECT_MATERIALS = new LinkedHashMap<>();
 
     static {
         put("aether", "renewal", Items.GHAST_TEAR);
@@ -193,14 +194,14 @@ public final class ModRecipeProvider extends RecipeProvider {
     }
 
     private static void put(String ns, String path, ItemLike item) {
-        EFFECT_MATERIALS.put(ResourceLocation.fromNamespaceAndPath(ns, path), item);
+        EFFECT_MATERIALS.put(Identifier.fromNamespaceAndPath(ns, path), item);
     }
 
     private static void putVanilla(String path, ItemLike item) {
-        EFFECT_MATERIALS.put(ResourceLocation.withDefaultNamespace(path), item);
+        EFFECT_MATERIALS.put(Identifier.withDefaultNamespace(path), item);
     }
 
-    private static ItemLike effectMaterialOrThrow(ResourceLocation effectId) {
+    private static ItemLike effectMaterialOrThrow(Identifier effectId) {
         ItemLike item = EFFECT_MATERIALS.get(effectId);
         if (item == null) throw new IllegalStateException("Missing EFFECT_MATERIALS entry for: " + effectId);
         return item;
@@ -220,7 +221,7 @@ public final class ModRecipeProvider extends RecipeProvider {
                 .define('S', Items.STONE)
                 .define('L', Items.LAPIS_LAZULI)
                 .unlockedBy(getHasName(Items.LAPIS_LAZULI), has(Items.LAPIS_LAZULI))
-                .save(output, ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "blank_etching"));
+                .save(output, Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "blank_etching"));
 
         ItemStack etchingResult = new ItemStack(ModItems.ETCHING.get(), 1);
 
@@ -230,7 +231,7 @@ public final class ModRecipeProvider extends RecipeProvider {
             ItemLike mat = STAT_MATERIALS.get(type);
             if (mat == null) throw new IllegalStateException("Missing STAT_MATERIALS for stat: " + type.id());
 
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Identifier id = Identifier.fromNamespaceAndPath(
                     RunicMod.MOD_ID,
                     "etching_table/stat/" + type.id()
             );
@@ -249,9 +250,9 @@ public final class ModRecipeProvider extends RecipeProvider {
 
         Ingredient effectBase = Ingredient.of(ModItems.BLANK_ETCHING.get());
 
-        for (ResourceLocation effectId : EFFECTS) {
+        for (Identifier effectId : EFFECTS) {
             if (UniqueRuneSources.isUniqueEtchingEffect(effectId)) continue;
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Identifier id = Identifier.fromNamespaceAndPath(
                     RunicMod.MOD_ID,
                     "etching_table/effect/" + effectId.getNamespace() + "/" + effectId.getPath()
             );
@@ -309,7 +310,7 @@ public final class ModRecipeProvider extends RecipeProvider {
             ItemLike material,
             ItemLike resultItem
     ) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RunicMod.MOD_ID,
                 "etching_table/utility/" + idPath
         );
@@ -327,8 +328,8 @@ public final class ModRecipeProvider extends RecipeProvider {
     }
 
     // adds mythic
-    private static void addMythic(RecipeOutput output, Ingredient base, ItemLike material, ResourceLocation mythicId) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+    private static void addMythic(RecipeOutput output, Ingredient base, ItemLike material, Identifier mythicId) {
+        Identifier id = Identifier.fromNamespaceAndPath(
                 RunicMod.MOD_ID,
                 "etching_table/mythic/" + mythicId.getPath().substring("mythic/".length())
         );

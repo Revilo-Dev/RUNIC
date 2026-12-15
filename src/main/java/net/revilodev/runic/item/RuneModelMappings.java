@@ -1,6 +1,6 @@
 package net.revilodev.runic.item;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.revilodev.runic.stat.RuneStatType;
 
 import java.util.LinkedHashMap;
@@ -28,6 +28,7 @@ public final class RuneModelMappings {
         addStat("freezing_chance", 11f, "stat/freezing_chance");
         addStat("health", 12f, "stat/health");
         addStat("aegis", 13f, "stat/aegis");
+        addStat("block_chance", 13.5f, "effect/blocking");
         addStat("jump_height", 14f, "stat/jump_height");
         addStat("knockback_resistance", 15f, "stat/knockback_resistance");
         addStat("leeching_chance", 16f, "stat/leeching_chance");
@@ -129,16 +130,16 @@ public final class RuneModelMappings {
         return statId == null ? 0.0F : STAT_PREDICATES.getOrDefault(statId, 0.0F);
     }
 
-    public static float predicateForEnchant(ResourceLocation enchantId) {
+    public static float predicateForEnchant(Identifier enchantId) {
         return enchantId == null ? 0.0F : ENCHANT_PREDICATES.getOrDefault(enchantId.toString(), 0.0F);
     }
 
-    public static float predicateForMythic(ResourceLocation mythicId) {
+    public static float predicateForMythic(Identifier mythicId) {
         if (mythicId == null || !mythicId.getPath().startsWith("mythic/")) return 0.0F;
         return MYTHIC_PREDICATES.getOrDefault(mythicId.getPath().substring("mythic/".length()), 0.0F);
     }
 
-    public static float predicateForSynergy(ResourceLocation synergyId) {
+    public static float predicateForSynergy(Identifier synergyId) {
         if (synergyId == null || !synergyId.getPath().startsWith("synergy/")) return 0.0F;
         return SYNERGY_PREDICATES.getOrDefault(synergyId.getPath().substring("synergy/".length()), 0.0F);
     }

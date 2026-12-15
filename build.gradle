@@ -1,26 +1,33 @@
 plugins {
     id 'java-library'
     id 'maven-publish'
-    id 'net.neoforged.gradle.userdev' version '7.0.192'
+    id 'net.neoforged.moddev' version '2.0.150'
+    id 'idea'
 }
 
 tasks.named('wrapper', Wrapper).configure {
     distributionType = Wrapper.DistributionType.BIN
 }
 
-version = mod_version          // pulled from gradle.properties
-group = mod_group_id           // pulled from gradle.properties
+version = mod_version
+group = mod_group_id
+
+sourceSets.main.resources {
+    srcDir('src/generated/resources')
+    exclude("**/*.bbmodel")
+    exclude("src/generated/**/.cache")
+}
+
+repositories {
+    maven { url = "https://maven.blamejared.com" }
+}
 
 base {
     archivesName = mod_id
 }
 
-// Mojang ships Java 21 for 1.21.1, so we target Java 21
-java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+java.toolchain.languageVersion = JavaLanguageVersion.of(25)
 
-// Gradle's org.gradle.jvmargs only configures the daemon. Forked Minecraft,
-// datagen, and test JVMs need the same trust settings when HTTPS is inspected
-// by a locally trusted proxy/antivirus. Leave normal JDK trust unchanged otherwise.
 def runicTlsProperties = [:]
 ['javax.net.ssl.trustStore', 'javax.net.ssl.trustStorePassword',
  'javax.net.ssl.trustStoreType', 'javax.net.ssl.trustStoreProvider'].each { key ->
@@ -29,78 +36,71 @@ def runicTlsProperties = [:]
 }
 
 tasks.withType(JavaExec).configureEach {
-    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } }
-            as org.gradle.process.CommandLineArgumentProvider)
+    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } } as org.gradle.process.CommandLineArgumentProvider)
 }
 
 tasks.withType(Test).configureEach {
-    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } }
-            as org.gradle.process.CommandLineArgumentProvider)
+    jvmArgumentProviders.add({ -> runicTlsProperties.collect { key, value -> "-D${key}=${value}".toString() } } as org.gradle.process.CommandLineArgumentProvider)
 }
 
-repositories {
-    // Add additional repositories if needed
-    maven { url = "https://maven.blamejared.com" }
+neoForge {
+    version = project.neo_version
+
+    runs {
+        client {
+            client()
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = "gameTestServer"
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        data {
+            clientData()
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', file('src/generated/resources/').getAbsolutePath(),
+                    '--existing', file('src/main/resources/').getAbsolutePath()
+        }
+
+        configureEach {
+            runicTlsProperties.each { key, value -> systemProperty key, value }
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            logLevel = org.slf4j.event.Level.DEBUG
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet(sourceSets.main)
+        }
+    }
 }
 
-runs {
-    configureEach {
-        runicTlsProperties.each { key, value -> systemProperty key, value }
-        systemProperty 'forge.logging.markers', 'REGISTRIES'
-        systemProperty 'forge.logging.console.level', 'debug'
-        modSource project.sourceSets.main
-    }
-
-    client {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-
-    server {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-        argument '--nogui'
-    }
-
-    gameTestServer {
-        systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
-    }
-
-    data {
-        arguments.addAll '--mod', project.mod_id, '--all',
-                '--output', file('src/generated/resources/').absolutePath,
-                '--existing', file('src/main/resources/').absolutePath
-    }
-}
-
-// Include data-generated resources in the main resource set
-sourceSets.main.resources { srcDir 'src/generated/resources' }
-
-// Optional runtime configuration
 configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
 dependencies {
-    testImplementation 'org.junit.jupiter:junit-jupiter:5.10.2'
-    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.10.2'
-    implementation "net.neoforged:neoforge:${neo_version}"
-    compileOnly "org.spongepowered:mixin:0.8.5"
     compileOnly "mezz.jei:jei-${minecraft_version}-common-api:${jei_version}"
     compileOnly "mezz.jei:jei-${minecraft_version}-neoforge-api:${jei_version}"
-    runtimeOnly "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
-    // other mod/library dependencies can go here
+    localRuntime "mezz.jei:jei-${minecraft_version}-neoforge:${jei_version}"
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.14.4'
 }
 
-tasks.named('test', Test).configure {
-    useJUnitPlatform()
-}
-
-// Replace properties inside neoforge.mods.toml with gradle.properties values
-tasks.withType(ProcessResources).configureEach {
-    def replaceProperties = [
+var generateModMetadata = tasks.register("generateModMetadata", ProcessResources) {
+    var replaceProperties = [
             minecraft_version      : minecraft_version,
             minecraft_version_range: minecraft_version_range,
             neo_version            : neo_version,
-            loader_version_range   : loader_version_range,
             mod_id                 : mod_id,
             mod_name               : mod_name,
             mod_license            : mod_license,
@@ -109,13 +109,14 @@ tasks.withType(ProcessResources).configureEach {
             mod_description        : mod_description
     ]
     inputs.properties replaceProperties
-
-    filesMatching('META-INF/neoforge.mods.toml') {
-        expand replaceProperties
-    }
+    expand replaceProperties
+    from "src/main/templates"
+    into "build/generated/sources/modMetadata"
 }
 
-// Publishing setup (local maven repo under ./repo)
+sourceSets.main.resources.srcDir generateModMetadata
+neoForge.ideSyncTask generateModMetadata
+
 publishing {
     publications {
         register('mavenJava', MavenPublication) {
@@ -129,12 +130,14 @@ publishing {
     }
 }
 
-// Compile settings
 tasks.withType(JavaCompile).configureEach {
     options.encoding = 'UTF-8'
 }
 
-// IntelliJ IDEA sources + javadoc download
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+}
+
 idea {
     module {
         downloadSources = true

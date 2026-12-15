@@ -1,11 +1,11 @@
 package net.revilodev.runic.screen.custom.recipe;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -26,12 +26,12 @@ import java.util.Locale;
 import java.util.function.Consumer;
 
 public final class EtchingRecipeBookPanel extends AbstractWidget {
-    private static final ResourceLocation PANEL =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/recipe_book.png");
-    private static final ResourceLocation SLOT_C =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/slot_craftable.png");
-    private static final ResourceLocation SLOT_U =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/slot_uncraftable.png");
+    private static final Identifier PANEL =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/recipe_book.png");
+    private static final Identifier SLOT_C =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/slot_craftable.png");
+    private static final Identifier SLOT_U =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/slot_uncraftable.png");
 
     private static final int COLS = 5;
     private static final int ROWS = 4;
@@ -162,7 +162,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
         }
 
         if (r.effect().isPresent()) {
-            ResourceLocation enchId = r.effect().get();
+            Identifier enchId = r.effect().get();
             String key = "enchantment." + enchId.getNamespace() + "." + enchId.getPath();
             Component tr = Component.translatable(key);
             String resolved = tr.getString();
@@ -194,7 +194,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
         return ModList.get().isLoaded(namespace);
     }
 
-    private static String compatSourceModFromRecipeId(ResourceLocation recipeId) {
+    private static String compatSourceModFromRecipeId(Identifier recipeId) {
         String[] parts = recipeId.getPath().split("/");
         if (parts.length >= 3 && parts[0].equals("etching_table") && parts[1].equals("effect")) {
             return parts[2];
@@ -216,7 +216,7 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         if (!this.visible) return;
 
         hoveredStack = ItemStack.EMPTY;
@@ -243,8 +243,8 @@ public final class EtchingRecipeBookPanel extends AbstractWidget {
             gg.blit(craftable ? SLOT_C : SLOT_U, bx, by, 0, 0, 25, 25, 25, 25);
 
             ItemStack out = previewStack(mc, holder);
-            gg.renderItem(out, bx + 4, by + 4);
-            gg.renderItemDecorations(mc.font, out, bx + 4, by + 4);
+            gg.item(out, bx + 4, by + 4);
+            gg.itemDecorations(mc.font, out, bx + 4, by + 4);
 
             if (mouseX >= bx && mouseX < bx + 25 && mouseY >= by && mouseY < by + 25) {
                 hoveredStack = out;

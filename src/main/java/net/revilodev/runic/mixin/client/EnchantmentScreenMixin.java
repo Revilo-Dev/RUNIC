@@ -1,6 +1,6 @@
 package net.revilodev.runic.mixin.client;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.EnchantmentScreen;
@@ -10,7 +10,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.inventory.EnchantmentMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -34,10 +34,10 @@ import java.util.List;
 
 @Mixin(EnchantmentScreen.class)
 abstract class EnchantmentScreenMixin {
-    private static final ResourceLocation REROLL_BUTTON = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier REROLL_BUTTON = Identifier.fromNamespaceAndPath(
             "runic", "textures/gui/enchanting_table/re-roll.png"
     );
-    private static final ResourceLocation REROLL_BUTTON_DISABLED = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier REROLL_BUTTON_DISABLED = Identifier.fromNamespaceAndPath(
             "runic", "textures/gui/enchanting_table/re-roll-disabled.png"
     );
     private static final int REROLL_BUTTON_SIZE = 16;
@@ -53,7 +53,7 @@ abstract class EnchantmentScreenMixin {
     private int runic$rerollButtonVisibleAt = Integer.MAX_VALUE;
 
     @Inject(method = "renderBg", at = @At("TAIL"))
-    private void runic$renderEnchantingResource(GuiGraphics graphics, float partialTick, int mouseX, int mouseY,
+    private void runic$renderEnchantingResource(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY,
                                                 CallbackInfo callback) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
@@ -72,7 +72,7 @@ abstract class EnchantmentScreenMixin {
     }
 
     @Inject(method = "renderBg", at = @At("TAIL"))
-    private void runic$renderRerollButton(GuiGraphics graphics, float partialTick, int mouseX, int mouseY,
+    private void runic$renderRerollButton(GuiGraphicsExtractor graphics, float partialTick, int mouseX, int mouseY,
                                            CallbackInfo callback) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
@@ -115,13 +115,13 @@ abstract class EnchantmentScreenMixin {
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    private void runic$renderRerollTooltip(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
+    private void runic$renderRerollTooltip(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
                                             CallbackInfo callback) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
         if (!runic$isRerollButtonVisible(menu) || !isRerollButtonHovered(accessor, mouseX, mouseY)) return;
 
-        graphics.renderComponentTooltip(
+        graphics.setComponentTooltipForNextFrame(
                 Minecraft.getInstance().font,
                 List.of(
                         Component.translatable("button.runic.reroll_etching").withStyle(ChatFormatting.GOLD),
@@ -134,30 +134,30 @@ abstract class EnchantmentScreenMixin {
 
     @Redirect(
             method = "render",
-            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;renderComponentTooltip(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V")
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;setComponentTooltipForNextFrame(Lnet/minecraft/client/gui/Font;Ljava/util/List;II)V")
     )
-    private void runic$renderEnchantmentTooltip(GuiGraphics graphics, Font font, List<Component> vanillaTooltip,
+    private void runic$renderEnchantmentTooltip(GuiGraphicsExtractor graphics, Font font, List<Component> vanillaTooltip,
                                                  int mouseX, int mouseY) {
         AbstractContainerScreenAccessor accessor = (AbstractContainerScreenAccessor) this;
         EnchantmentMenu menu = (EnchantmentMenu) accessor.runic$getMenu();
         int offerSlot = offerSlot(accessor, mouseX, mouseY);
         if (offerSlot < 0 || menu.enchantClue[offerSlot] < 0) {
-            graphics.renderComponentTooltip(font, vanillaTooltip, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font, vanillaTooltip, mouseX, mouseY);
             return;
         }
 
         Holder.Reference<Enchantment> enchantment = net.minecraft.client.Minecraft.getInstance()
                 .level
                 .registryAccess()
-                .registryOrThrow(Registries.ENCHANTMENT)
-                .getHolder(menu.enchantClue[offerSlot])
+                .lookupOrThrow(Registries.ENCHANTMENT)
+                .get(menu.enchantClue[offerSlot])
                 .orElse(null);
         if (enchantment == null) {
-            graphics.renderComponentTooltip(font, vanillaTooltip, mouseX, mouseY);
+            graphics.setComponentTooltipForNextFrame(font, vanillaTooltip, mouseX, mouseY);
             return;
         }
 
-        graphics.renderComponentTooltip(font, buildTooltip(enchantment), mouseX, mouseY);
+        graphics.setComponentTooltipForNextFrame(font, buildTooltip(enchantment), mouseX, mouseY);
     }
 
     private static int offerSlot(AbstractContainerScreenAccessor accessor, int mouseX, int mouseY) {
@@ -211,7 +211,7 @@ abstract class EnchantmentScreenMixin {
             return;
         }
 
-        ResourceLocation id = enchantment.unwrapKey().map(key -> key.location()).orElse(null);
+        Identifier id = enchantment.unwrapKey().map(key -> key.identifier()).orElse(null);
         if (id == null) return;
         String descriptionKey = id.getNamespace().equals("runic") && id.getPath().startsWith("stat/")
                 ? "tooltip.runic.stat_desc." + id.getPath().substring("stat/".length())

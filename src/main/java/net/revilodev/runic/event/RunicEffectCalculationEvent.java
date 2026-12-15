@@ -1,6 +1,6 @@
 package net.revilodev.runic.event;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.Event;
@@ -8,12 +8,12 @@ import net.neoforged.bus.api.Event;
 public final class RunicEffectCalculationEvent extends Event {
     private final ItemStack source;
     private final LivingEntity target;
-    private final ResourceLocation effect;
+    private final Identifier effect;
     private float chance;
     private int duration;
     private int amplifier;
 
-    public RunicEffectCalculationEvent(ItemStack source, LivingEntity target, ResourceLocation effect,
+    public RunicEffectCalculationEvent(ItemStack source, LivingEntity target, Identifier effect,
                                        float chance, int duration, int amplifier) {
         this.source = source;
         this.target = target;
@@ -25,7 +25,7 @@ public final class RunicEffectCalculationEvent extends Event {
 
     public ItemStack source() { return source; }
     public LivingEntity target() { return target; }
-    public ResourceLocation effect() { return effect; }
+    public Identifier effect() { return effect; }
     public float chance() { return chance; }
     public void setChance(float chance) { this.chance = Math.max(0.0F, chance); }
     public int duration() { return duration; }

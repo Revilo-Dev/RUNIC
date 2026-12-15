@@ -2,7 +2,7 @@ package net.revilodev.runic.relic;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -19,12 +19,12 @@ import java.util.List;
 import java.util.Map;
 
 public final class RelicRegistry {
-    public static final ResourceLocation DRAGON_HEART = relicId("dragon_heart");
-    public static final ResourceLocation ELDER_GUARDIANS_EYE = relicId("elder_guardians_eye");
-    public static final ResourceLocation WITHER_CHARGE = relicId("wither_charge");
-    public static final ResourceLocation WARDENS_SOUL = relicId("wardens_soul");
+    public static final Identifier DRAGON_HEART = relicId("dragon_heart");
+    public static final Identifier ELDER_GUARDIANS_EYE = relicId("elder_guardians_eye");
+    public static final Identifier WITHER_CHARGE = relicId("wither_charge");
+    public static final Identifier WARDENS_SOUL = relicId("wardens_soul");
 
-    private static final Map<ResourceLocation, RelicDefinition> DEFINITIONS = new LinkedHashMap<>();
+    private static final Map<Identifier, RelicDefinition> DEFINITIONS = new LinkedHashMap<>();
 
     static {
         register(new RelicDefinition(
@@ -67,11 +67,11 @@ public final class RelicRegistry {
 
     private RelicRegistry() {}
 
-    public static ResourceLocation relicId(String path) {
-        return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, path);
+    public static Identifier relicId(String path) {
+        return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, path);
     }
 
-    public static RelicDefinition get(ResourceLocation relicId) {
+    public static RelicDefinition get(Identifier relicId) {
         return relicId == null ? null : DEFINITIONS.get(relicId);
     }
 
@@ -83,7 +83,7 @@ public final class RelicRegistry {
         return !stack.isEmpty() && stack.getItem() instanceof RelicItem;
     }
 
-    public static ResourceLocation relicItemId(ItemStack stack) {
+    public static Identifier relicItemId(ItemStack stack) {
         return stack.getItem() instanceof RelicItem relicItem ? relicItem.relicId() : null;
     }
 
@@ -95,12 +95,12 @@ public final class RelicRegistry {
         return RunicItemTargets.isRunicGear(stack);
     }
 
-    public static boolean canApplyTo(ItemStack target, ResourceLocation relicId) {
+    public static boolean canApplyTo(ItemStack target, Identifier relicId) {
         RelicDefinition definition = get(relicId);
         return definition != null && definition.canApplyTo(target);
     }
 
-    public static int countEquippedRelics(LivingEntity entity, ResourceLocation relicId) {
+    public static int countEquippedRelics(LivingEntity entity, Identifier relicId) {
         if (entity == null || relicId == null) {
             return 0;
         }
@@ -121,7 +121,7 @@ public final class RelicRegistry {
         return count;
     }
 
-    public static boolean hasFullRelicSet(LivingEntity entity, ResourceLocation relicId) {
+    public static boolean hasFullRelicSet(LivingEntity entity, Identifier relicId) {
         return RunicConfig.relicEnableSetBonuses()
                 && countEquippedRelics(entity, relicId) >= RunicConfig.relicFullSetRequiredCount();
     }
@@ -136,14 +136,14 @@ public final class RelicRegistry {
         return definition == null ? 0 : definition.corruptionValue();
     }
 
-    public static Component displayName(ResourceLocation relicId) {
+    public static Component displayName(Identifier relicId) {
         RelicDefinition definition = get(relicId);
         return definition == null
                 ? Component.translatable("tooltip.runic.relic_unknown")
                 : Component.translatable(definition.translationKey());
     }
 
-    public static void appendRelicItemTooltip(ResourceLocation relicId, List<Component> tooltip, boolean detailed) {
+    public static void appendRelicItemTooltip(Identifier relicId, List<Component> tooltip, boolean detailed) {
         RelicDefinition definition = get(relicId);
         if (definition == null) {
             tooltip.add(Component.translatable("tooltip.runic.relic_unknown").withStyle(ChatFormatting.GRAY));
@@ -179,7 +179,7 @@ public final class RelicRegistry {
             return lines;
         }
 
-        ResourceLocation relicId = RunicItemData.getRelicId(stack);
+        Identifier relicId = RunicItemData.getRelicId(stack);
         RelicDefinition definition = get(relicId);
         lines.add(Component.translatable("tooltip.runic.relic", displayName(relicId)).withStyle(ChatFormatting.GOLD));
         lines.add(EnhancementRarity.LEGENDARY.applyTo(Component.translatable("tooltip.runic.rarity.legendary")));

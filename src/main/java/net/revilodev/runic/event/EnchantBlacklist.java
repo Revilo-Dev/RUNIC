@@ -2,7 +2,7 @@ package net.revilodev.runic.event;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
@@ -24,29 +24,29 @@ public final class EnchantBlacklist {
     /* ===============================
        HARD DISABLED
        =============================== */
-    private static final Set<ResourceLocation> HARD_DISABLED = Set.of(
-            ResourceLocation.parse("minecraft:bane_of_arthropods"),
-            ResourceLocation.parse("minecraft:efficiency"),
-            ResourceLocation.parse("minecraft:unbreaking"),
-            ResourceLocation.parse("minecraft:sharpness"),
-            ResourceLocation.parse("minecraft:smite"),
-            ResourceLocation.parse("minecraft:protection"),
-            ResourceLocation.parse("minecraft:fire_protection"),
-            ResourceLocation.parse("minecraft:blast_protection"),
-            ResourceLocation.parse("minecraft:projectile_protection"),
-            ResourceLocation.parse("minecraft:sweeping_edge"),
-            ResourceLocation.parse("minecraft:respiration"),
-            ResourceLocation.parse("minecraft:power")
+    private static final Set<Identifier> HARD_DISABLED = Set.of(
+            Identifier.parse("minecraft:bane_of_arthropods"),
+            Identifier.parse("minecraft:efficiency"),
+            Identifier.parse("minecraft:unbreaking"),
+            Identifier.parse("minecraft:sharpness"),
+            Identifier.parse("minecraft:smite"),
+            Identifier.parse("minecraft:protection"),
+            Identifier.parse("minecraft:fire_protection"),
+            Identifier.parse("minecraft:blast_protection"),
+            Identifier.parse("minecraft:projectile_protection"),
+            Identifier.parse("minecraft:sweeping_edge"),
+            Identifier.parse("minecraft:respiration"),
+            Identifier.parse("minecraft:power")
     );
 
     /* ===============================
        CONFIG DISABLED
        =============================== */
-    private static final Set<ResourceLocation> CONFIG_DISABLED = new HashSet<>();
+    private static final Set<Identifier> CONFIG_DISABLED = new HashSet<>();
     private static final Set<String> CONFIG_DISABLED_STATS = new HashSet<>();
     private static volatile boolean DISABLE_ALL = false;
 
-    public static void setConfigDisabled(Set<ResourceLocation> ids) {
+    public static void setConfigDisabled(Set<Identifier> ids) {
         CONFIG_DISABLED.clear();
         CONFIG_DISABLED.addAll(ids);
     }
@@ -65,12 +65,12 @@ public final class EnchantBlacklist {
        =============================== */
     public static boolean isBlacklisted(Holder<Enchantment> holder) {
         return holder.unwrapKey()
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .map(EnchantBlacklist::isBlacklisted)
                 .orElse(false);
     }
 
-    public static boolean isBlacklisted(ResourceLocation id) {
+    public static boolean isBlacklisted(Identifier id) {
         // Explicitly whitelisted enchantments remain usable everywhere, including
         // on items and enchanted books that pass through the stripping events.
         return !RunicConfig.isEnchantmentWhitelisted(id)
@@ -159,7 +159,7 @@ public final class EnchantBlacklist {
     private static boolean isConfiguredBookEnchantment(ItemStack stack, Holder<Enchantment> enchantment) {
         return stack.is(Items.ENCHANTED_BOOK)
                 && enchantment.unwrapKey()
-                .map(ResourceKey::location)
+                .map(ResourceKey::identifier)
                 .map(RunicConfig::isEnchantmentWhitelisted)
                 .orElse(false);
     }

@@ -9,7 +9,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
@@ -45,7 +45,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> objects,
+    protected void apply(Map<Identifier, JsonElement> objects,
                          ResourceManager manager,
                          ProfilerFiller profiler) {
         // rebuild everything from datapacks
@@ -83,7 +83,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             if (json.has("items") && json.get("items").isJsonObject()) {
                 JsonObject items = json.getAsJsonObject("items");
                 for (String keyStr : items.keySet()) {
-                    ResourceLocation key = ResourceLocation.tryParse(keyStr);
+                    Identifier key = Identifier.tryParse(keyStr);
                     if (key == null) {
                         RunicMod.LOGGER.warn("RuneSlots: invalid item id '{}' in {}", keyStr, rl);
                         continue;
@@ -97,7 +97,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             if (json.has("tags") && json.get("tags").isJsonObject()) {
                 JsonObject tags = json.getAsJsonObject("tags");
                 for (String keyStr : tags.keySet()) {
-                    ResourceLocation key = ResourceLocation.tryParse(keyStr);
+                    Identifier key = Identifier.tryParse(keyStr);
                     if (key == null) {
                         RunicMod.LOGGER.warn("RuneSlots: invalid item tag id '{}' in {}", keyStr, rl);
                         continue;
@@ -111,7 +111,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             if (json.has("item_types") && json.get("item_types").isJsonObject()) {
                 JsonObject types = json.getAsJsonObject("item_types");
                 for (String keyStr : types.keySet()) {
-                    ResourceLocation key = ResourceLocation.tryParse(keyStr);
+                    Identifier key = Identifier.tryParse(keyStr);
                     if (key == null) {
                         RunicMod.LOGGER.warn("RuneSlots: invalid item id '{}' in item_types for {}", keyStr, rl);
                         continue;
@@ -129,7 +129,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             if (json.has("tag_types") && json.get("tag_types").isJsonObject()) {
                 JsonObject types = json.getAsJsonObject("tag_types");
                 for (String keyStr : types.keySet()) {
-                    ResourceLocation key = ResourceLocation.tryParse(keyStr);
+                    Identifier key = Identifier.tryParse(keyStr);
                     if (key == null) {
                         RunicMod.LOGGER.warn("RuneSlots: invalid item tag id '{}' in tag_types for {}", keyStr, rl);
                         continue;
@@ -156,7 +156,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
                     JsonObject entry = el.getAsJsonObject();
                     String itemId = GsonHelper.getAsString(entry, "item", "");
                     int slots = GsonHelper.getAsInt(entry, "slots", 0);
-                    ResourceLocation key = ResourceLocation.tryParse(itemId);
+                    Identifier key = Identifier.tryParse(itemId);
                     if (key == null) {
                         RunicMod.LOGGER.warn("RuneSlots: invalid item id '{}' in {}", itemId, rl);
                         return;
@@ -169,7 +169,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
             // legacy single entry format
             String itemId = GsonHelper.getAsString(json, "item", "");
             int slots = GsonHelper.getAsInt(json, "slots", 0);
-            ResourceLocation key = ResourceLocation.tryParse(itemId);
+            Identifier key = Identifier.tryParse(itemId);
             if (key == null) {
                 RunicMod.LOGGER.warn("RuneSlots: invalid item id '{}' in {}", itemId, rl);
                 return;
@@ -188,7 +188,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
     }
 
     // validate ids before storing
-    private static void putSafe(Map<Item, Integer> map, ResourceLocation itemId, int slots, ResourceLocation source) {
+    private static void putSafe(Map<Item, Integer> map, Identifier itemId, int slots, Identifier source) {
         if (!BuiltInRegistries.ITEM.containsKey(itemId)) {
             RunicMod.LOGGER.warn("RuneSlots: unknown item '{}' in {}", itemId, source);
             return;
@@ -198,7 +198,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
     }
 
     // validate item types against the registry
-    private static void putTypeSafe(Map<Item, String> map, ResourceLocation itemId, String type, ResourceLocation source) {
+    private static void putTypeSafe(Map<Item, String> map, Identifier itemId, String type, Identifier source) {
         if (!BuiltInRegistries.ITEM.containsKey(itemId)) {
             RunicMod.LOGGER.warn("RuneSlots: unknown item '{}' in {}", itemId, source);
             return;
@@ -206,7 +206,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
         map.put(BuiltInRegistries.ITEM.get(itemId), type);
     }
 
-    private static TagKey<Item> itemTag(ResourceLocation id) {
+    private static TagKey<Item> itemTag(Identifier id) {
         return TagKey.create(Registries.ITEM, id);
     }
 
@@ -273,7 +273,7 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
                                   Map<Item, Integer> capacities,
                                   Map<TagKey<Item>, Integer> tagCapacities,
                                   Map<String, Integer> defaults,
-                                  ResourceLocation source) {
+                                  Identifier source) {
         int slots = Math.max(0, rule.slots());
         if (rule.item().isPresent()) putSafe(capacities, rule.item().get(), slots, source);
         if (rule.tag().isPresent()) tagCapacities.put(itemTag(rule.tag().get()), slots);
@@ -394,17 +394,17 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
     }
 
     // network export for direct item capacities
-    public static Map<ResourceLocation, Integer> exportItemIdMap() {
-        Map<ResourceLocation, Integer> out = new HashMap<>();
+    public static Map<Identifier, Integer> exportItemIdMap() {
+        Map<Identifier, Integer> out = new HashMap<>();
         CAPACITIES.forEach((item, v) -> {
-            ResourceLocation id = Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(item));
+            Identifier id = Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(item));
             out.put(id, v);
         });
         return out;
     }
 
-    public static Map<ResourceLocation, Integer> exportTagCapacityMap() {
-        Map<ResourceLocation, Integer> out = new HashMap<>();
+    public static Map<Identifier, Integer> exportTagCapacityMap() {
+        Map<Identifier, Integer> out = new HashMap<>();
         TAG_CAPACITIES.forEach((tag, v) -> out.put(tag.location(), v));
         return out;
     }
@@ -415,27 +415,27 @@ public final class RuneSlotCapacityData extends SimpleJsonResourceReloadListener
     }
 
     // network export for direct item types
-    public static Map<ResourceLocation, String> exportItemTypeMap() {
-        Map<ResourceLocation, String> out = new HashMap<>();
+    public static Map<Identifier, String> exportItemTypeMap() {
+        Map<Identifier, String> out = new HashMap<>();
         ITEM_TYPES.forEach((item, type) -> {
-            ResourceLocation id = Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(item));
+            Identifier id = Objects.requireNonNull(BuiltInRegistries.ITEM.getKey(item));
             out.put(id, type);
         });
         return out;
     }
 
-    public static Map<ResourceLocation, String> exportTagTypeMap() {
-        Map<ResourceLocation, String> out = new HashMap<>();
+    public static Map<Identifier, String> exportTagTypeMap() {
+        Map<Identifier, String> out = new HashMap<>();
         TAG_TYPES.forEach((tag, type) -> out.put(tag.location(), type));
         return out;
     }
 
 
-    public static void importFromNetwork(Map<ResourceLocation, Integer> itemMap,
+    public static void importFromNetwork(Map<Identifier, Integer> itemMap,
                                          Map<String, Integer> defaults,
-                                         Map<ResourceLocation, Integer> tagCapacities,
-                                         Map<ResourceLocation, String> itemTypes,
-                                         Map<ResourceLocation, String> tagTypes) {
+                                         Map<Identifier, Integer> tagCapacities,
+                                         Map<Identifier, String> itemTypes,
+                                         Map<Identifier, String> tagTypes) {
         // rebuild client caches from the sync payload
         Map<Item, Integer> rebuilt = new HashMap<>();
         itemMap.forEach((id, v) -> {

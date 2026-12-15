@@ -1,13 +1,13 @@
 package net.revilodev.runic.relic;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public record RelicDefinition(
-        ResourceLocation id,
+        Identifier id,
         String translationKey,
         Supplier<Integer> corruption,
         Supplier<Double> durabilityUseIncreasePercent,

@@ -5,7 +5,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 import it.unimi.dsi.fastutil.objects.ObjectArrayList;
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -43,7 +43,7 @@ public class RemoveEnchantedBooksModifier extends LootModifier {
         ItemEnchantments.Mutable kept = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
         for (var entry : enchantments.entrySet()) {
             Holder<Enchantment> enchantment = entry.getKey();
-            ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+            Identifier id = enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null);
             if (RunicConfig.isEnchantmentWhitelisted(id)) {
                 kept.set(enchantment, entry.getIntValue());
             }

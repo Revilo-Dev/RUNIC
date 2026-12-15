@@ -3,7 +3,7 @@ package net.revilodev.runic.datagen;
 import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
@@ -21,13 +21,13 @@ import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.HolderLookup;
 
 public final class RunicEtchingRecipeProvider extends RecipeProvider {
-    private static final Set<ResourceLocation> DISABLED_EFFECT_ETCHING_RECIPES = Set.of(
-            ResourceLocation.fromNamespaceAndPath("deeperdarker", "catalysis"),
-            ResourceLocation.fromNamespaceAndPath("simplyswords", "catalysis"),
-            ResourceLocation.fromNamespaceAndPath("simplyswords", "fire_react"),
-            ResourceLocation.fromNamespaceAndPath("twilightforest", "fire_react"),
-            ResourceLocation.fromNamespaceAndPath("mysticalagriculture", "soul_siphoner"),
-            ResourceLocation.fromNamespaceAndPath("simplyswords", "soul_siphoner")
+    private static final Set<Identifier> DISABLED_EFFECT_ETCHING_RECIPES = Set.of(
+            Identifier.fromNamespaceAndPath("deeperdarker", "catalysis"),
+            Identifier.fromNamespaceAndPath("simplyswords", "catalysis"),
+            Identifier.fromNamespaceAndPath("simplyswords", "fire_react"),
+            Identifier.fromNamespaceAndPath("twilightforest", "fire_react"),
+            Identifier.fromNamespaceAndPath("mysticalagriculture", "soul_siphoner"),
+            Identifier.fromNamespaceAndPath("simplyswords", "soul_siphoner")
     );
 
     public RunicEtchingRecipeProvider(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
@@ -49,7 +49,7 @@ public final class RunicEtchingRecipeProvider extends RecipeProvider {
             if (UniqueRuneSources.isUniqueEtchingStat(stat)) {
                 continue;
             }
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "etching_table/etchings/stats/" + stat.id());
+            Identifier id = Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "etching_table/etchings/stats/" + stat.id());
             EtchingTableRecipe recipe = new EtchingTableRecipe(
                     statBase,
                     statMaterial,
@@ -61,16 +61,16 @@ public final class RunicEtchingRecipeProvider extends RecipeProvider {
             output.accept(id, recipe, null);
         }
 
-        Set<ResourceLocation> allowed = EtchingItem.allowedEffectIds();
-        ArrayList<ResourceLocation> effects = new ArrayList<>(allowed);
-        effects.sort(Comparator.comparing(ResourceLocation::toString));
+        Set<Identifier> allowed = EtchingItem.allowedEffectIds();
+        ArrayList<Identifier> effects = new ArrayList<>(allowed);
+        effects.sort(Comparator.comparing(Identifier::toString));
 
-        for (ResourceLocation effectId : effects) {
+        for (Identifier effectId : effects) {
             if (DISABLED_EFFECT_ETCHING_RECIPES.contains(effectId) || UniqueRuneSources.isUniqueEtchingEffect(effectId)) {
                 continue;
             }
 
-            ResourceLocation id = ResourceLocation.fromNamespaceAndPath(
+            Identifier id = Identifier.fromNamespaceAndPath(
                     RunicMod.MOD_ID,
                     "etching_table/etchings/effects/" + effectId.getNamespace() + "/" + effectId.getPath()
             );
@@ -88,7 +88,7 @@ public final class RunicEtchingRecipeProvider extends RecipeProvider {
     }
 
     private static net.minecraft.world.item.Item itemOrThrow(String modid, String path) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(modid, path);
+        Identifier id = Identifier.fromNamespaceAndPath(modid, path);
         net.minecraft.world.item.Item item = net.minecraft.core.registries.BuiltInRegistries.ITEM.get(id);
         if (item == net.minecraft.world.item.Items.AIR) {
             throw new IllegalStateException("Missing item: " + id);

@@ -26,8 +26,6 @@ import net.revilodev.runic.screen.custom.ArtisansWorkbenchMenu;
 
 public class ArtisansWorkbench extends HorizontalDirectionalBlock {
 
-    public static final MapCodec<ArtisansWorkbench> CODEC =
-            simpleCodec(ArtisansWorkbench::new);
     private static final VoxelShape Z_AXIS_SHAPE = Shapes.or(
             box(3.0D, 0.0D, 1.0D, 13.0D, 3.0D, 15.0D),
             box(5.0D, 3.0D, 3.0D, 11.0D, 9.0D, 13.0D),
@@ -53,11 +51,6 @@ public class ArtisansWorkbench extends HorizontalDirectionalBlock {
     }
 
     @Override
-    protected MapCodec<? extends HorizontalDirectionalBlock> codec() {
-        return CODEC;
-    }
-
-    @Override
     // uses without item
     protected InteractionResult useWithoutItem(
             BlockState state,
@@ -66,14 +59,14 @@ public class ArtisansWorkbench extends HorizontalDirectionalBlock {
             Player player,
             BlockHitResult hit
     ) {
-        if (!level.isClientSide && player instanceof ServerPlayer sp) {
+        if (!level.isClientSide() && player instanceof ServerPlayer sp) {
             MenuProvider provider = new SimpleMenuProvider(
                     (id, inv, ply) -> ArtisansWorkbenchMenu.server(id, inv, level, pos),
                     Component.translatable("block.runic.artisans_workbench")
             );
             sp.openMenu(provider, pos);
         }
-        return InteractionResult.sidedSuccess(level.isClientSide);
+        return level.isClientSide() ? InteractionResult.SUCCESS : InteractionResult.SUCCESS_SERVER;
     }
 
     @Override

@@ -104,6 +104,7 @@ public final class RunicLangProviders {
             add("tooltip.runic.stat.fangs", "\ueef4 Fangs");
             add("tooltip.runic.stat.stone", "\uefe2 Stone Skin");
             add("tooltip.runic.stat.aegis", "\uefe2 Aegis");
+            add("tooltip.runic.stat.block_chance", "\uefe2 Block Chance");
             add("tooltip.runic.stat.power", "\uefe8 Power");
             add("tooltip.runic.stat.ability_power", "\ueef4 Ability Power");
 
@@ -139,6 +140,7 @@ public final class RunicLangProviders {
             add("tooltip.runic.stat_desc.fangs", "Chance to summon a line of evoker fangs on hit.");
             add("tooltip.runic.stat_desc.stone", "Gain temporary resistance after a heavy hit.");
             add("tooltip.runic.stat_desc.aegis", "Chance to negate an incoming hit.");
+            add("tooltip.runic.stat_desc.block_chance", "Chance for a held shield to block an incoming attack.");
             add("tooltip.runic.stat_desc.jump_height", "Increases leaping height.");
             add("tooltip.runic.stat_desc.power", "Increases ranged damage.");
             add("tooltip.runic.stat_desc.ability_power", "Partially increases relic power damage.");

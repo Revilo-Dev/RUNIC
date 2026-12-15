@@ -2,7 +2,7 @@ package net.revilodev.runic;
 
 import com.mojang.logging.LogUtils;
 import net.minecraft.world.item.CreativeModeTabs;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -10,7 +10,6 @@ import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.loading.FMLEnvironment;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
-import net.neoforged.neoforge.event.RegisterGameTestsEvent;
 import net.revilodev.runic.block.ModBlocks;
 import net.revilodev.runic.client.RunicClient;
 import net.revilodev.runic.client.RunicClientModels;
@@ -25,7 +24,6 @@ import net.revilodev.runic.recipe.ModRecipeSerializers;
 import net.revilodev.runic.recipe.ModRecipeTypes;
 import net.revilodev.runic.registry.ModDataComponents;
 import net.revilodev.runic.registry.ModRunicUpgradeTypes;
-import net.revilodev.runic.gametest.RunicGameTests;
 import net.revilodev.runic.screen.ModMenuTypes;
 import net.revilodev.runic.command.RunicCommands;
 import org.slf4j.Logger;
@@ -33,8 +31,8 @@ import org.slf4j.Logger;
 
 @Mod(RunicMod.MOD_ID)
 public class RunicMod {
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(MOD_ID, path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MOD_ID, path);
     }
     public static final String MOD_ID = "runic";
     public static final Logger LOGGER = LogUtils.getLogger();
@@ -43,7 +41,6 @@ public class RunicMod {
         RunicConfig.register(modEventBus);
         modEventBus.addListener(DataGenerators::gatherData);
 
-        modEventBus.addListener(RegisterGameTestsEvent.class, event -> event.register(RunicGameTests.class));
         modEventBus.addListener(this::addCreative);
         modEventBus.addListener(RunicNetwork::registerPayloads);
 
@@ -65,7 +62,7 @@ public class RunicMod {
             modEventBus.addListener(RunicClient::onRegisterScreens);
             modEventBus.addListener(RunicClient::onRegisterParticleProviders);
             modEventBus.addListener(RunicClient::onRegisterKeyMappings);
-            modEventBus.addListener(RunicClientModels::onClientSetup);
+            modEventBus.addListener(RunicClientModels::registerRangeProperties);
             NeoForge.EVENT_BUS.addListener(RunicClient::onClientKeyInput);
             NeoForge.EVENT_BUS.addListener(RunicClient::onRenderGui);
         }

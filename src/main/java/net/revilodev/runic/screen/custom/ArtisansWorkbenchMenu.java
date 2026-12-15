@@ -9,7 +9,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.Container;
 import net.minecraft.world.SimpleContainer;
@@ -169,7 +169,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     @Override
     public boolean clickMenuButton(Player player, int id) {
         if (id >= BUTTON_PURIFICATION_BASE && id < BUTTON_PURIFICATION_BASE + GearAttribute.values().length) {
-            if (this.level.isClientSide) return true;
+            if (this.level.isClientSide()) return true;
             GearAttribute selected = GearAttribute.values()[id - BUTTON_PURIFICATION_BASE];
             if (java.util.stream.IntStream.range(8, 16).noneMatch(i -> input.getItem(i).is(ModItems.PURIFICATION_INSCRIPTION.get()))
                     || !purificationTargets(getGearStack()).contains(selected)) return false;
@@ -178,7 +178,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             return true;
         }
         if (id != BUTTON_FORGE) return super.clickMenuButton(player, id);
-        if (this.level.isClientSide) return true;
+        if (this.level.isClientSide()) return true;
         // Reject stale requests rather than forging an outcome the player has not seen.
         if (!ItemStack.matches(previewGear, getGearStack())
                 || !inputsMatchPreview()) {
@@ -235,7 +235,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     private void updatePreview() {
-        if (this.level.isClientSide || forging) return;
+        if (this.level.isClientSide() || forging) return;
         ItemStack gear = getGearStack();
         if (!purificationTargets(gear).contains(purificationTarget))
             purificationTarget = purificationTargets(gear).stream().findFirst().orElse(null);
@@ -374,6 +374,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     private boolean canApplyStatTo(ItemStack target, RuneStatType stat) {
         if (stat == null) return false;
         if (EnchantBlacklist.isStatBlacklisted(stat)) return false;
+        if (!net.revilodev.runic.stat.RuneStacking.canAdd(target, stat)) return false;
 
         RuneStats existing = RuneStats.get(target);
         if (existing.has(stat) && stat.cap() > 0 && existing.get(stat) >= stat.cap()) return false;
@@ -405,6 +406,8 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                  PROJECTILE_RESISTANCE, KNOCKBACK_RESISTANCE,
                  TOUGHNESS, STONE, AEGIS ->
                     armorSlot != null;
+
+            case BLOCK_CHANCE -> target.getItem() instanceof net.minecraft.world.item.ShieldItem;
 
             case DURABILITY ->
                     target.isDamageableItem();
@@ -531,7 +534,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     private boolean canApplyWild(ItemStack target) {
-        List<ResourceLocation> refs = new ArrayList<>(SynergyRegistry.EnhancementRefs.collectApplied(target));
+        List<Identifier> refs = new ArrayList<>(SynergyRegistry.EnhancementRefs.collectApplied(target));
         if (!RunicConfig.wildInscriptionCanMutateSynergies()) refs.removeIf(SynergyRegistry::isSynergy);
         return !refs.isEmpty();
     }
@@ -576,7 +579,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             return createInvalidPreview(gear, "message.runic.mythic_blocked_dissonant");
         }
         if (MythicRuneRegistry.isMythicRune(enhancement)) {
-            ResourceLocation mythicId = MythicRuneRegistry.getItemRuneId(enhancement);
+            Identifier mythicId = MythicRuneRegistry.getItemRuneId(enhancement);
             if (mythicId != null && RunicItemData.hasMythicRune(gear, mythicId)) {
                 return createInvalidPreview(gear, "message.runic.mythic_already_present");
             }
@@ -645,7 +648,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                 writePreviewDelta(base, out);
                 return out;
             }
-            ResourceLocation synergyId = RuneItem.getItemSynergyId(enhancement);
+            Identifier synergyId = RuneItem.getItemSynergyId(enhancement);
             if (synergyId != null) {
                 if (RunicItemData.hasSynergy(out, synergyId)) return ItemStack.EMPTY;
                 if (!SynergyRegistry.canApplyTo(out, synergyId)) return ItemStack.EMPTY;
@@ -683,7 +686,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         ItemStack base = gear.copy();
         base.setCount(1);
 
-        ResourceLocation relicId = RelicRegistry.relicItemId(relicStack);
+        Identifier relicId = RelicRegistry.relicItemId(relicStack);
         if (RunicItemData.isExhausted(gear)) {
             return createInvalidPreview(base, "message.runic.exhausted");
         }
@@ -717,7 +720,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         stack.remove(ModDataComponents.RUNIC_PREVIEW.get());
     }
 
-    private boolean applyRelic(ItemStack target, ResourceLocation relicId) {
+    private boolean applyRelic(ItemStack target, Identifier relicId) {
         RelicDefinition definition = RelicRegistry.get(relicId);
         if (definition == null || !RunicItemData.hasEmptyRelicSocket(target) || !definition.canApplyTo(target)) {
             return false;
@@ -843,7 +846,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             delta.putInt("relic_socket", RunicItemData.hasRelicSocket(out) ? 1 : -1);
         }
         if (!Objects.equals(RunicItemData.getRelicId(base), RunicItemData.getRelicId(out)) && RunicItemData.hasRelic(out)) {
-            ResourceLocation relicId = RunicItemData.getRelicId(out);
+            Identifier relicId = RunicItemData.getRelicId(out);
             if (relicId != null) {
                 delta.putString("relic_id", relicId.toString());
                 RelicDefinition definition = RelicRegistry.get(relicId);
@@ -853,10 +856,10 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
                 }
             }
         }
-        List<ResourceLocation> baseMythics = RunicItemData.getMythicRunes(base);
-        List<ResourceLocation> outMythics = RunicItemData.getMythicRunes(out);
+        List<Identifier> baseMythics = RunicItemData.getMythicRunes(base);
+        List<Identifier> outMythics = RunicItemData.getMythicRunes(out);
         if (outMythics.size() > baseMythics.size()) {
-            ResourceLocation added = outMythics.stream().filter(id -> !baseMythics.contains(id)).findFirst().orElse(null);
+            Identifier added = outMythics.stream().filter(id -> !baseMythics.contains(id)).findFirst().orElse(null);
             if (added != null) {
                 delta.putString("mythic_rune_id", added.toString());
             }
@@ -1446,21 +1449,21 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     private boolean mutateOneEnhancement(ItemStack taken) {
-        List<ResourceLocation> refs = new ArrayList<>(SynergyRegistry.EnhancementRefs.collectApplied(taken));
+        List<Identifier> refs = new ArrayList<>(SynergyRegistry.EnhancementRefs.collectApplied(taken));
         if (!RunicConfig.wildInscriptionCanMutateSynergies()) {
             refs.removeIf(SynergyRegistry::isSynergy);
         }
         Collections.shuffle(refs, RNG);
 
-        for (ResourceLocation ref : refs) {
+        for (Identifier ref : refs) {
             EnhancementCategory category = EnhancementCategory.getCategory(ref);
-            ResourceLocation replacement = randomReplacement(ref, category);
+            Identifier replacement = randomReplacement(ref, category);
             if (replacement == null) continue;
 
             removeEnhancement(taken, ref);
             if (replacement.getNamespace().equals(RunicMod.MOD_ID) && replacement.getPath().startsWith("stat/")) {
                 RuneStatType stat = RuneStatType.byId(replacement.getPath().substring("stat/".length()));
-                if (stat == null || RuneStats.get(taken).has(stat) || !canApplyStatTo(taken, stat)) continue;
+                if (stat == null || !net.revilodev.runic.stat.RuneStacking.canAdd(taken, stat) || !canApplyStatTo(taken, stat)) continue;
                 EnumMap<RuneStatType, Float> map = new EnumMap<>(RuneStatType.class);
                 RuneStats current = RuneStats.get(taken);
                 if (current != null && !current.isEmpty()) map.putAll(current.view());
@@ -1485,21 +1488,21 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     // chooses random replacement
-    private ResourceLocation randomReplacement(ResourceLocation original, EnhancementCategory category) {
-        List<ResourceLocation> candidates = new ArrayList<>();
+    private Identifier randomReplacement(Identifier original, EnhancementCategory category) {
+        List<Identifier> candidates = new ArrayList<>();
         for (RuneStatType stat : RuneStatType.values()) {
             if (EnchantBlacklist.isStatBlacklisted(stat)) continue;
-            ResourceLocation id = SynergyRegistry.statId(stat);
+            Identifier id = SynergyRegistry.statId(stat);
             if (!id.equals(original) && EnhancementCategory.getCategory(id) == category) candidates.add(id);
         }
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             if (id.equals(original)) continue;
             if (EnchantBlacklist.isBlacklisted(id)) continue;
             if (EnhancementCategory.getCategory(id) == EnhancementCategory.FORBIDDEN && category != EnhancementCategory.FORBIDDEN) continue;
             if (EnhancementCategory.getCategory(id) == category) candidates.add(id);
         }
         if (RunicConfig.wildInscriptionCanMutateSynergies()) {
-            for (ResourceLocation id : RunicItemData.getSynergies(getGearStack())) {
+            for (Identifier id : RunicItemData.getSynergies(getGearStack())) {
                 if (!id.equals(original) && SynergyRegistry.isSynergy(id)) candidates.add(id);
             }
         }
@@ -1507,9 +1510,9 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         return candidates.get(this.level.random.nextInt(candidates.size()));
     }
 
-    private boolean addEffectById(ItemStack target, ResourceLocation id, boolean fromEtching) {
-        var registry = this.level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
-        Holder<Enchantment> holder = registry.getHolder(ResourceKey.create(Registries.ENCHANTMENT, id)).orElse(null);
+    private boolean addEffectById(ItemStack target, Identifier id, boolean fromEtching) {
+        var registry = this.level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
+        Holder<Enchantment> holder = registry.get(ResourceKey.create(Registries.ENCHANTMENT, id)).orElse(null);
         if (holder == null || EnchantBlacklist.isBlacklisted(holder)) return false;
         ItemEnchantments.Mutable mut = new ItemEnchantments.Mutable(target.getOrDefault(DataComponents.ENCHANTMENTS, ItemEnchantments.EMPTY));
         if (mut.getLevel(holder) > 0) return false;
@@ -1523,14 +1526,14 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     private static final class ExtractionTarget {
         final RuneStatType stat;
         final Holder<Enchantment> enchant;
-        final ResourceLocation synergy;
+        final Identifier synergy;
         final int level;
 
         ExtractionTarget(RuneStatType stat, Holder<Enchantment> enchant, int level) {
             this(stat, enchant, null, level);
         }
 
-        ExtractionTarget(RuneStatType stat, Holder<Enchantment> enchant, ResourceLocation synergy, int level) {
+        ExtractionTarget(RuneStatType stat, Holder<Enchantment> enchant, Identifier synergy, int level) {
             this.stat = stat;
             this.enchant = enchant;
             this.synergy = synergy;
@@ -1571,7 +1574,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         }
 
         if (RunicConfig.extractionInscriptionCanExtractSynergies()) {
-            for (ResourceLocation id : RunicItemData.getSynergies(stack)) {
+            for (Identifier id : RunicItemData.getSynergies(stack)) {
                 return new ExtractionTarget(null, null, id, 0);
             }
         }
@@ -1650,7 +1653,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (RunicItemData.isExhausted(taken)) return;
 
         if (enhancement.getItem() instanceof RelicItem) {
-            ResourceLocation relicId = RelicRegistry.relicItemId(enhancement);
+            Identifier relicId = RelicRegistry.relicItemId(enhancement);
             applyRelic(taken, relicId);
             return;
         }
@@ -1756,7 +1759,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
 
         if (MythicRuneRegistry.isMythicRune(enhancement)) {
             if (effectiveRemaining(taken) <= 0) return;
-            ResourceLocation mythicId = MythicRuneRegistry.getItemRuneId(enhancement);
+            Identifier mythicId = MythicRuneRegistry.getItemRuneId(enhancement);
             if (mythicId == null || RunicItemData.hasMythicRune(taken, mythicId) || !MythicRuneRegistry.canApplyTo(taken, mythicId)) {
                 return;
             }
@@ -1772,7 +1775,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
             return;
         }
 
-        ResourceLocation synergyId = RuneItem.getItemSynergyId(enhancement);
+        Identifier synergyId = RuneItem.getItemSynergyId(enhancement);
         if (synergyId != null) {
             if (RunicItemData.hasSynergy(taken, synergyId)) {
                 return;
@@ -1861,7 +1864,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (MythicRuneRegistry.isMythicRune(enhancement)) return RunicConfig.mythicCorruption();
         if (RuneItem.getItemSynergyId(enhancement) != null) return RunicConfig.mythicCorruption();
 
-        ResourceLocation ref = enhancementRef(enhancement);
+        Identifier ref = enhancementRef(enhancement);
         EnhancementRarity rarity = EnhancementRarity.COMMON;
         if (ref != null) {
             if (ref.getNamespace().equals(RunicMod.MOD_ID) && ref.getPath().startsWith("stat/")) {
@@ -1898,7 +1901,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         }
     }
 
-    private void tryApplyForgedSynergy(ItemStack taken, ResourceLocation newlyApplied) {
+    private void tryApplyForgedSynergy(ItemStack taken, Identifier newlyApplied) {
         List<SynergyRegistry.Definition> possible = SynergyRegistry.possibleSynergies(newlyApplied, taken);
         if (possible.isEmpty()) return;
 
@@ -1915,7 +1918,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         stack.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
     }
 
-    private void addSynergyInputsForCreativeRune(ItemStack stack, ResourceLocation synergyId) {
+    private void addSynergyInputsForCreativeRune(ItemStack stack, Identifier synergyId) {
         SynergyRegistry.definitionForResult(synergyId).ifPresent(def -> {
             addStatInput(stack, def.inputA());
             addStatInput(stack, def.inputB());
@@ -1924,7 +1927,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
     }
 
     // adds stat input
-    private void addStatInput(ItemStack stack, ResourceLocation input) {
+    private void addStatInput(ItemStack stack, Identifier input) {
         if (input == null || !input.getNamespace().equals(RunicMod.MOD_ID) || !input.getPath().startsWith("stat/")) {
             return;
         }
@@ -1940,8 +1943,8 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         RuneStats.set(stack, new RuneStats(map));
     }
 
-    private ResourceLocation enhancementRef(ItemStack enhancement) {
-        ResourceLocation mythicId = MythicRuneRegistry.getItemRuneId(enhancement);
+    private Identifier enhancementRef(ItemStack enhancement) {
+        Identifier mythicId = MythicRuneRegistry.getItemRuneId(enhancement);
         if (mythicId != null) {
             return mythicId;
         }
@@ -1956,7 +1959,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (enchants != null && !enchants.isEmpty()) {
             for (Object2IntMap.Entry<Holder<Enchantment>> entry : enchants.entrySet()) {
                 if (entry.getIntValue() <= 0) continue;
-                Optional<ResourceLocation> id = entry.getKey().unwrapKey().map(ResourceKey::location);
+                Optional<Identifier> id = entry.getKey().unwrapKey().map(ResourceKey::identifier);
                 if (id.isPresent()) return id.get();
             }
         }
@@ -1964,7 +1967,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         return null;
     }
 
-    private void removeEnhancement(ItemStack stack, ResourceLocation id) {
+    private void removeEnhancement(ItemStack stack, Identifier id) {
         if (id == null) return;
 
         if (id.getNamespace().equals(RunicMod.MOD_ID) && id.getPath().startsWith("stat/")) {
@@ -1989,7 +1992,7 @@ public final class ArtisansWorkbenchMenu extends AbstractContainerMenu {
         if (current.isEmpty()) return;
         ItemEnchantments.Mutable mut = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
         for (Object2IntMap.Entry<Holder<Enchantment>> entry : current.entrySet()) {
-            Optional<ResourceLocation> currentId = entry.getKey().unwrapKey().map(ResourceKey::location);
+            Optional<Identifier> currentId = entry.getKey().unwrapKey().map(ResourceKey::identifier);
             if (currentId.isPresent() && currentId.get().equals(id)) continue;
             if (entry.getIntValue() > 0) mut.set(entry.getKey(), entry.getIntValue());
         }

@@ -138,7 +138,7 @@ public final class EtchingTableMenu extends AbstractContainerMenu {
             }
 
             lastRecipe = match.get();
-            result.setItem(0, recipe.assemble(in, level.registryAccess()));
+            result.setItem(0, recipe.assemble(in));
         } else {
             clearResult();
         }

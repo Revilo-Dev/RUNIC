@@ -12,7 +12,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
@@ -94,7 +94,7 @@ public final class RunicCommands {
                 .then(Commands.literal("synergy")
                         .then(Commands.argument("name", StringArgumentType.word())
                                 .suggests((context, builder) -> {
-                                    for (ResourceLocation id : SynergyRegistry.ids()) {
+                                    for (Identifier id : SynergyRegistry.ids()) {
                                         builder.suggest(id.getPath().substring("synergy/".length()));
                                     }
                                     return builder.buildFuture();
@@ -108,7 +108,7 @@ public final class RunicCommands {
 
         event.getDispatcher().register(
                 Commands.literal("runic")
-                        .requires(source -> source.hasPermission(2))
+                        .requires(source -> source.permissions().hasPermission(net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER))
                         .then(apply)
                         .then(Commands.literal("clear")
                                 .then(Commands.argument("targets", EntityArgument.entities())
@@ -198,7 +198,7 @@ public final class RunicCommands {
 
     private static int applySynergy(CommandSourceStack source, String synergyName, Collection<? extends Entity> targets)
             throws CommandSyntaxException {
-        ResourceLocation synergyId = synergy(synergyName);
+        Identifier synergyId = synergy(synergyName);
 
         int changed = 0;
         for (Entity entity : targets) {
@@ -305,7 +305,7 @@ public final class RunicCommands {
         EnumMap<EnhancementRarity, Integer> weights = new EnumMap<>(EnhancementRarity.class);
         int total = 0;
         var registry = source.getServer().registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             if (net.revilodev.runic.runes.UniqueRuneSources.isSourceLockedRuneEffect(id)) continue;
             ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
             Holder<Enchantment> holder = registry.get(key).orElse(null);
@@ -354,9 +354,9 @@ public final class RunicCommands {
     }
 
     private static Holder<Enchantment> effect(CommandSourceStack source, String name) throws CommandSyntaxException {
-        ResourceLocation id = name.contains(":")
-                ? ResourceLocation.parse(name)
-                : ResourceLocation.withDefaultNamespace(name.toLowerCase(Locale.ROOT));
+        Identifier id = name.contains(":")
+                ? Identifier.parse(name)
+                : Identifier.withDefaultNamespace(name.toLowerCase(Locale.ROOT));
 
         return source.getServer()
                 .registryAccess()
@@ -366,10 +366,10 @@ public final class RunicCommands {
                 .orElseThrow(UNKNOWN_EFFECT::create);
     }
 
-    private static ResourceLocation synergy(String name) throws CommandSyntaxException {
+    private static Identifier synergy(String name) throws CommandSyntaxException {
         String normalized = name.toLowerCase(Locale.ROOT);
-        ResourceLocation id = normalized.contains(":")
-                ? ResourceLocation.parse(normalized)
+        Identifier id = normalized.contains(":")
+                ? Identifier.parse(normalized)
                 : SynergyRegistry.synergyId(normalized);
         if (!SynergyRegistry.isRegisteredResult(id)) {
             throw UNKNOWN_SYNERGY.create();
@@ -392,7 +392,7 @@ public final class RunicCommands {
             suggestions.add(type.id());
         }
 
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             suggestions.add(id.toString());
             if ("minecraft".equals(id.getNamespace())) {
                 suggestions.add(id.getPath());

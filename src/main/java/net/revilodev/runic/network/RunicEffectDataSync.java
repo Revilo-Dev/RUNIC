@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.runes.RunicEffectEnchantments;
@@ -13,9 +13,9 @@ import java.util.HashSet;
 import java.util.Set;
 
 
-public record RunicEffectDataSync(Set<ResourceLocation> effects) implements CustomPacketPayload {
+public record RunicEffectDataSync(Set<Identifier> effects) implements CustomPacketPayload {
     // sync packet for allowed effect ids
-    public static final ResourceLocation ID = ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "runic_effects");
+    public static final Identifier ID = Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "runic_effects");
     public static final Type<RunicEffectDataSync> TYPE = new Type<>(ID);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RunicEffectDataSync> CODEC =
@@ -24,9 +24,9 @@ public record RunicEffectDataSync(Set<ResourceLocation> effects) implements Cust
                 public RunicEffectDataSync decode(RegistryFriendlyByteBuf buf) {
                     // flat list of enchant ids
                     int count = buf.readVarInt();
-                    Set<ResourceLocation> ids = new HashSet<>();
+                    Set<Identifier> ids = new HashSet<>();
                     for (int i = 0; i < count; i++) {
-                        ids.add(ResourceLocation.parse(buf.readUtf()));
+                        ids.add(Identifier.parse(buf.readUtf()));
                     }
                     return new RunicEffectDataSync(ids);
                 }

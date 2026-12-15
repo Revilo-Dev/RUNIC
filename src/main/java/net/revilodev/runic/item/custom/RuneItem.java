@@ -3,7 +3,7 @@ package net.revilodev.runic.item.custom;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.Item;
@@ -45,12 +45,12 @@ public class RuneItem extends Item implements RarityTintedItemName {
     @Override
     public Component getName(ItemStack stack) {
         // synergy and mythic runes override the base name
-        ResourceLocation synergyId = getItemSynergyId(stack);
+        Identifier synergyId = getItemSynergyId(stack);
         if (synergyId != null) {
             return RarityTintedItemName.super.tintedName(stack, Component.translatable("tooltip.runic.synergy_rune"));
         }
 
-        ResourceLocation mythicId = MythicRuneRegistry.getItemRuneId(stack);
+        Identifier mythicId = MythicRuneRegistry.getItemRuneId(stack);
         if (mythicId != null) {
             return RarityTintedItemName.tintedName(ChatFormatting.DARK_PURPLE, stack, Component.translatable("tooltip.runic.mythic_rune"));
         }
@@ -62,7 +62,7 @@ public class RuneItem extends Item implements RarityTintedItemName {
         return ChatFormatting.GOLD;
     }
 
-    public static Set<ResourceLocation> allowedEffectIds() {
+    public static Set<Identifier> allowedEffectIds() {
         return RunicEffectEnchantments.allowedEffectIds();
     }
 
@@ -187,7 +187,7 @@ public class RuneItem extends Item implements RarityTintedItemName {
         return !stored.isEmpty() ? stored.keySet().iterator().next() : direct.keySet().iterator().next();
     }
 
-    public static ItemStack createMythicRune(ResourceLocation id) {
+    public static ItemStack createMythicRune(Identifier id) {
         if (!MythicRuneRegistry.isKnown(id)) {
             return ItemStack.EMPTY;
         }
@@ -196,7 +196,7 @@ public class RuneItem extends Item implements RarityTintedItemName {
         return stack;
     }
 
-    public static ItemStack createSynergyRune(ResourceLocation id) {
+    public static ItemStack createSynergyRune(Identifier id) {
         if (!SynergyRegistry.isRegisteredResult(id)) {
             return ItemStack.EMPTY;
         }
@@ -205,14 +205,14 @@ public class RuneItem extends Item implements RarityTintedItemName {
         return stack;
     }
 
-    public static ResourceLocation getItemSynergyId(ItemStack stack) {
-        List<ResourceLocation> synergies = RunicItemData.getSynergies(stack);
+    public static Identifier getItemSynergyId(ItemStack stack) {
+        List<Identifier> synergies = RunicItemData.getSynergies(stack);
         if (synergies.size() != 1) {
             return null;
         }
 
         // only a single registered result counts as a real synergy rune
-        ResourceLocation id = synergies.get(0);
+        Identifier id = synergies.get(0);
         return SynergyRegistry.isRegisteredResult(id) ? id : null;
     }
 

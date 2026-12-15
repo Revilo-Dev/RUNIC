@@ -3,7 +3,7 @@ package net.revilodev.runic.network.payload;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -17,7 +17,7 @@ import net.revilodev.runic.mixin.EnchantmentMenuAccessor;
 /** Rerolls the current enchanting-table offers after charging the player three levels. */
 public record RerollEtchingPayload() implements CustomPacketPayload {
     public static final Type<RerollEtchingPayload> TYPE =
-            new Type<>(ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "reroll_etching"));
+            new Type<>(Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "reroll_etching"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, RerollEtchingPayload> STREAM_CODEC =
             StreamCodec.unit(new RerollEtchingPayload());

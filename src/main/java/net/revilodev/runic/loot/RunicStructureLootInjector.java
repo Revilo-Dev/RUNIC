@@ -8,11 +8,10 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ShieldItem;
-import net.minecraft.world.item.TieredItem;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.loot.LootContext;
@@ -80,7 +79,7 @@ public class RunicStructureLootInjector extends LootModifier {
             return generated;
         }
 
-        ResourceLocation tableId = ctx.getQueriedLootTableId();
+        Identifier tableId = ctx.getQueriedLootTableId();
         if (tableId == null) {
             return generated;
         }
@@ -285,14 +284,14 @@ public class RunicStructureLootInjector extends LootModifier {
 
     // chooses random effect rune
     private static ItemStack randomEffectRune(Level level, RandomSource rand) {
-        Registry<Enchantment> reg = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+        var reg = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         List<Holder<Enchantment>> pool = new ArrayList<>();
-        for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+        for (Identifier id : RuneItem.allowedEffectIds()) {
             if (UniqueRuneSources.isSourceLockedRuneEffect(id)) {
                 continue;
             }
             ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
-            reg.getHolder(key)
+            reg.get(key)
                     .filter(holder -> !EnchantBlacklist.isBlacklisted(holder))
                     .ifPresent(pool::add);
         }
@@ -331,7 +330,7 @@ public class RunicStructureLootInjector extends LootModifier {
     }
 
     private static ItemStack randomMythicRune(RandomSource rand) {
-        List<ResourceLocation> ids = MythicRuneRegistry.ids();
+        List<Identifier> ids = MythicRuneRegistry.ids();
         if (ids.isEmpty()) {
             return ItemStack.EMPTY;
         }
@@ -373,22 +372,22 @@ public class RunicStructureLootInjector extends LootModifier {
         return 1;
     }
 
-    private static ItemStack effectRune(Level level, ResourceLocation id) {
-        Registry<Enchantment> reg = level.registryAccess().registryOrThrow(Registries.ENCHANTMENT);
+    private static ItemStack effectRune(Level level, Identifier id) {
+        var reg = level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT);
         ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
-        Holder<Enchantment> holder = reg.getHolder(key).orElse(null);
+        Holder<Enchantment> holder = reg.get(key).orElse(null);
         if (holder == null || EnchantBlacklist.isBlacklisted(holder)) {
             return ItemStack.EMPTY;
         }
         return RuneItem.createEffectRune(holder);
     }
 
-    private record RuneChoice(RuneStatType stat, ResourceLocation effect) {
+    private record RuneChoice(RuneStatType stat, Identifier effect) {
         static RuneChoice stat(RuneStatType stat) {
             return new RuneChoice(stat, null);
         }
 
-        static RuneChoice effect(ResourceLocation effect) {
+        static RuneChoice effect(Identifier effect) {
             return new RuneChoice(null, effect);
         }
 
@@ -467,7 +466,7 @@ public class RunicStructureLootInjector extends LootModifier {
         for (RuneStatType type : UniqueRuneSources.SOURCE_LOCKED_RUNE_STATS) {
             out.add("stat/" + type.id());
         }
-        for (ResourceLocation id : UniqueRuneSources.SOURCE_LOCKED_RUNE_EFFECTS) {
+        for (Identifier id : UniqueRuneSources.SOURCE_LOCKED_RUNE_EFFECTS) {
             out.add(id.toString());
         }
         if (!RunicCompat.isStatAvailable(RuneStatType.ABILITY_POWER)) {

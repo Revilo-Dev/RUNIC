@@ -8,7 +8,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.*;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
@@ -324,14 +324,14 @@ public final class GearTooltips {
         ench.entrySet().forEach(e -> {
             var holder = e.getKey();
             int lvl = e.getIntValue();
-            String key = holder.unwrapKey().map(k -> k.location().toString()).orElse(holder.toString());
+            String key = holder.unwrapKey().map(k -> k.identifier().toString()).orElse(holder.toString());
             EnhancementRarity rarity = EnhancementRarities.get(holder);
-            ResourceLocation id = holder.unwrapKey().map(ResourceKey::location).orElse(null);
+            Identifier id = holder.unwrapKey().map(ResourceKey::identifier).orElse(null);
             out.putIfAbsent(key, new EnchLine(holder.value().description().copy(), lvl, rarity, id));
         });
     }
 
-    private record EnchLine(Component name, int level, EnhancementRarity rarity, ResourceLocation id) {}
+    private record EnchLine(Component name, int level, EnhancementRarity rarity, Identifier id) {}
 
     // builds rune slots
     private static List<Component> buildRuneSlots(ItemStack stack) {
@@ -359,10 +359,10 @@ public final class GearTooltips {
 
 
     private static List<Component> buildSynergyLines(ItemStack stack, boolean showDetails) {
-        List<ResourceLocation> synergies = RunicItemData.getSynergies(stack);
+        List<Identifier> synergies = RunicItemData.getSynergies(stack);
         if (synergies.isEmpty()) return List.of();
         List<Component> out = new ArrayList<>();
-        for (ResourceLocation id : synergies) {
+        for (Identifier id : synergies) {
             if (!id.getPath().startsWith("synergy/")) continue;
             String path = id.getPath().substring("synergy/".length());
             out.add(Component.literal("  ")
@@ -386,7 +386,7 @@ public final class GearTooltips {
         return out;
     }
 
-    public static String synergyIcon(ResourceLocation id) {
+    public static String synergyIcon(Identifier id) {
         return SynergyRegistry.JUGGERNAUT.equals(id) ? "\u26E8" : SYNERGY_ICON;
     }
 
@@ -407,7 +407,7 @@ public final class GearTooltips {
         return RelicRegistry.buildGearTooltipLines(stack, showDetails);
     }
 
-    private static String displayKey(ResourceLocation id) {
+    private static String displayKey(Identifier id) {
         if (id != null && id.getNamespace().equals("runic") && id.getPath().startsWith("stat/")) {
             return "tooltip.runic.stat." + id.getPath().substring("stat/".length());
         }
@@ -495,7 +495,7 @@ public final class GearTooltips {
         };
     }
 
-    private static String descriptionKey(ResourceLocation id) {
+    private static String descriptionKey(Identifier id) {
         if (id == null) return null;
         return "tooltip.runic." + id.getPath();
     }
@@ -532,6 +532,7 @@ public final class GearTooltips {
             case FANGS -> "Chance to summon evoker fangs on hit.";
             case STONE -> "Gain temporary resistance after a heavy hit.";
             case AEGIS -> "Chance to negate an incoming hit.";
+            case BLOCK_CHANCE -> "Chance for a held shield to block an incoming attack.";
             case JUMP_HEIGHT -> "Increases leaping height.";
             case POWER -> "Increases ranged damage.";
             case ABILITY_POWER -> "Increases ability damage and scaling.";

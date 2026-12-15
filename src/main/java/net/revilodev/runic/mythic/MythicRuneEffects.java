@@ -45,7 +45,7 @@ public final class MythicRuneEffects {
     public static void onPostDamage(LivingDamageEvent.Post event) {
         LivingEntity target = event.getEntity();
         LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity living ? living : null;
-        if (attacker == null || attacker.level().isClientSide || event.getNewDamage() <= 0.0F) {
+        if (attacker == null || attacker.level().isClientSide() || event.getNewDamage() <= 0.0F) {
             return;
         }
 
@@ -70,7 +70,7 @@ public final class MythicRuneEffects {
     @SubscribeEvent
     public static void onLivingDeath(LivingDeathEvent event) {
         LivingEntity attacker = event.getSource().getEntity() instanceof LivingEntity living ? living : null;
-        if (attacker == null || attacker.level().isClientSide) {
+        if (attacker == null || attacker.level().isClientSide()) {
             return;
         }
 
@@ -87,7 +87,7 @@ public final class MythicRuneEffects {
 
     @SubscribeEvent
     public static void onLivingTick(EntityTickEvent.Post event) {
-        if (!(event.getEntity() instanceof LivingEntity living) || living.level().isClientSide) {
+        if (!(event.getEntity() instanceof LivingEntity living) || living.level().isClientSide()) {
             return;
         }
         long now = living.level().getGameTime();

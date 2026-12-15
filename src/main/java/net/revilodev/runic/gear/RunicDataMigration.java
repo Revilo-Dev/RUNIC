@@ -3,8 +3,7 @@ package net.revilodev.runic.gear;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
-import net.minecraft.nbt.Tag;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
 import net.revilodev.runic.registry.ModDataComponents;
@@ -43,66 +42,66 @@ public final class RunicDataMigration {
         CompoundTag root = custom.copyTag();
         boolean changed = false;
 
-        if (root.contains(STATS, Tag.TAG_COMPOUND)) {
-            RuneStats stats = RuneStats.load(root.getCompound(STATS));
+        if (root.contains(STATS)) {
+            RuneStats stats = RuneStats.load(root.getCompoundOrEmpty(STATS));
             if (!stats.isEmpty()) stack.set(ModDataComponents.RUNE_STATS.get(), stats);
             root.remove(STATS);
             changed = true;
         }
-        if (root.contains(STACKS, Tag.TAG_COMPOUND)) {
+        if (root.contains(STACKS)) {
             Map<RuneStatType, Integer> stacks = new EnumMap<>(RuneStatType.class);
-            CompoundTag values = root.getCompound(STACKS);
-            for (String key : values.getAllKeys()) {
+            CompoundTag values = root.getCompoundOrEmpty(STACKS);
+            for (String key : values.keySet()) {
                 RuneStatType type = RuneStatType.byId(key);
-                if (type != null) stacks.put(type, Math.max(1, values.getInt(key)));
+                if (type != null) stacks.put(type, Math.max(1, values.getIntOr(key, 0)));
             }
             if (!stacks.isEmpty()) stack.set(ModDataComponents.RUNE_STAT_STACKS.get(), Map.copyOf(stacks));
             root.remove(STACKS);
             changed = true;
         }
-        if (root.contains(BASE_ITEM, Tag.TAG_STRING)) {
-            ResourceLocation id = ResourceLocation.tryParse(root.getString(BASE_ITEM));
+        if (root.contains(BASE_ITEM)) {
+            Identifier id = Identifier.tryParse(root.getStringOr(BASE_ITEM, ""));
             if (id != null) stack.set(ModDataComponents.RUNE_BASE_ITEM.get(), id);
             root.remove(BASE_ITEM);
             changed = true;
         }
-        if (root.contains(BASE_DAMAGE, Tag.TAG_INT)) {
-            stack.set(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get(), Math.max(1, root.getInt(BASE_DAMAGE)));
+        if (root.contains(BASE_DAMAGE)) {
+            stack.set(ModDataComponents.RUNE_BASE_MAX_DAMAGE.get(), Math.max(1, root.getIntOr(BASE_DAMAGE, 0)));
             root.remove(BASE_DAMAGE);
             changed = true;
         }
-        CompoundTag runic = root.contains(ROOT, Tag.TAG_COMPOUND) ? root.getCompound(ROOT) : null;
+        CompoundTag runic = root.getCompound(ROOT).orElse(null);
         if (runic != null) {
             RunicState state = new RunicState(
                     RunicState.CURRENT_VERSION,
-                    runic.getInt(CORRUPTION),
-                    runic.getInt(SYNERGY_POTENTIAL),
+                    runic.getIntOr(CORRUPTION, 0),
+                    runic.getIntOr(SYNERGY_POTENTIAL, 0),
                     readIds(runic, SYNERGIES),
-                    runic.getBoolean(RELIC_SOCKET),
+                    runic.getBooleanOr(RELIC_SOCKET, false),
                     readId(runic, RELIC),
                     readIds(runic, MYTHIC_RUNES));
             if (!state.equals(RunicState.EMPTY)) stack.set(ModDataComponents.RUNIC_STATE.get(), state);
-            if (runic.contains(GEAR_ATTRIBUTES, Tag.TAG_COMPOUND)) {
+            if (runic.contains(GEAR_ATTRIBUTES)) {
                 Map<GearAttribute, Integer> attributes = new EnumMap<>(GearAttribute.class);
-                CompoundTag values = runic.getCompound(GEAR_ATTRIBUTES);
-                for (String key : values.getAllKeys()) {
+                CompoundTag values = runic.getCompoundOrEmpty(GEAR_ATTRIBUTES);
+                for (String key : values.keySet()) {
                     GearAttribute attribute = GearAttribute.fromIdOptional(key).orElse(null);
                     if (attribute != null) {
-                        int level = Math.min(GearAttributes.MAX_LEVEL, Math.max(0, values.getInt(key)));
+                        int level = Math.min(GearAttributes.MAX_LEVEL, Math.max(0, values.getIntOr(key, 0)));
                         if (level > 0) attributes.put(attribute, level);
                     }
                 }
                 if (!attributes.isEmpty()) stack.set(ModDataComponents.GEAR_ATTRIBUTES.get(), Map.copyOf(attributes));
             }
-            if (runic.contains(MYTHIC_RUNE_ITEM, Tag.TAG_STRING)) {
-                ResourceLocation id = ResourceLocation.tryParse(runic.getString(MYTHIC_RUNE_ITEM));
+            if (runic.contains(MYTHIC_RUNE_ITEM)) {
+                Identifier id = Identifier.tryParse(runic.getStringOr(MYTHIC_RUNE_ITEM, ""));
                 if (id != null) stack.set(ModDataComponents.MYTHIC_RUNE_ITEM.get(), id);
             }
-            if (runic.contains(CURSED_APPLIED, Tag.TAG_INT)) {
-                stack.set(ModDataComponents.CURSED_APPLIED_LEVEL.get(), Math.max(0, runic.getInt(CURSED_APPLIED)));
+            if (runic.contains(CURSED_APPLIED)) {
+                stack.set(ModDataComponents.CURSED_APPLIED_LEVEL.get(), Math.max(0, runic.getIntOr(CURSED_APPLIED, 0)));
             }
-            if (runic.contains(LEECHING_FROM_ETCHING, Tag.TAG_BYTE)) {
-                stack.set(ModDataComponents.LEECHING_FROM_ETCHING.get(), runic.getBoolean(LEECHING_FROM_ETCHING));
+            if (runic.contains(LEECHING_FROM_ETCHING)) {
+                stack.set(ModDataComponents.LEECHING_FROM_ETCHING.get(), runic.getBooleanOr(LEECHING_FROM_ETCHING, false));
             }
             root.remove(ROOT);
             changed = true;
@@ -114,17 +113,17 @@ public final class RunicDataMigration {
         }
     }
 
-    private static Optional<ResourceLocation> readId(CompoundTag tag, String key) {
-        if (!tag.contains(key, Tag.TAG_STRING)) return Optional.empty();
-        return Optional.ofNullable(ResourceLocation.tryParse(tag.getString(key)));
+    private static Optional<Identifier> readId(CompoundTag tag, String key) {
+        if (!tag.contains(key)) return Optional.empty();
+        return Optional.ofNullable(Identifier.tryParse(tag.getStringOr(key, "")));
     }
 
-    private static List<ResourceLocation> readIds(CompoundTag tag, String key) {
-        if (!tag.contains(key, Tag.TAG_LIST)) return List.of();
-        List<ResourceLocation> ids = new ArrayList<>();
-        ListTag list = tag.getList(key, Tag.TAG_STRING);
+    private static List<Identifier> readIds(CompoundTag tag, String key) {
+        if (!tag.contains(key)) return List.of();
+        List<Identifier> ids = new ArrayList<>();
+        ListTag list = tag.getListOrEmpty(key);
         for (int i = 0; i < list.size(); i++) {
-            ResourceLocation id = ResourceLocation.tryParse(list.getString(i));
+            Identifier id = Identifier.tryParse(list.getStringOr(i, ""));
             if (id != null) ids.add(id);
         }
         return List.copyOf(ids);

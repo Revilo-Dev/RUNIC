@@ -1,16 +1,16 @@
 package net.revilodev.runic.client;
 
+import com.mojang.serialization.MapCodec;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.item.ItemProperties;
+import net.minecraft.client.renderer.item.properties.numeric.RangeSelectItemModelProperty;
 import net.minecraft.core.Holder;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.item.Item;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ItemOwner;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.ItemEnchantments;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+import net.neoforged.neoforge.client.event.RegisterRangeSelectItemModelPropertyEvent;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.item.ModItems;
 import net.revilodev.runic.item.RuneModelMappings;
@@ -24,34 +24,23 @@ public final class RunicClientModels {
 
     private RunicClientModels() {}
 
-    private static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, path);
+    private static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, path);
     }
 
-    public static void onClientSetup(FMLClientSetupEvent event) {
-        event.enqueueWork(RunicClientModels::registerRuneModels);
+    public static void registerRangeProperties(RegisterRangeSelectItemModelPropertyEvent event) {
+        event.register(id("rune_model"), RuneModelProperty.CODEC);
     }
 
-    private static void registerRuneModels() {
-        ResourceLocation pred = id("rune_model");
-        register(ModItems.ENHANCED_RUNE.get(), pred);
-        register(ModItems.ETCHING.get(), pred);
-    }
-
-    private static void register(Item item, ResourceLocation pred) {
-        ItemProperties.register(item, pred, RunicClientModels::runeModel);
-    }
-
-
-    private static float runeModel(ItemStack stack, ClientLevel level, LivingEntity entity, int seed) {
+    private static float runeModel(ItemStack stack, ClientLevel level, ItemOwner owner, int seed) {
         if (stack.isEmpty()) return 0.0F;
 
-        ResourceLocation synId = RuneItem.getItemSynergyId(stack);
+        Identifier synId = RuneItem.getItemSynergyId(stack);
         if (synId != null) {
             return RuneModelMappings.predicateForSynergy(synId);
         }
 
-        ResourceLocation mythicId = MythicRuneRegistry.getItemRuneId(stack);
+        Identifier mythicId = MythicRuneRegistry.getItemRuneId(stack);
         if (mythicId != null) {
             return RuneModelMappings.predicateForMythic(mythicId);
         }
@@ -67,9 +56,23 @@ public final class RunicClientModels {
         if (ench.isEmpty()) return 0.0F;
 
         Holder<Enchantment> enchant = ench.keySet().iterator().next();
-        ResourceLocation rl = enchant.unwrapKey().map(k -> k.location()).orElse(null);
+        Identifier rl = enchant.unwrapKey().map(k -> k.identifier()).orElse(null);
         if (rl == null) return 0.0F;
 
         return RuneModelMappings.predicateForEnchant(rl);
+    }
+
+    private record RuneModelProperty() implements RangeSelectItemModelProperty {
+        private static final MapCodec<RuneModelProperty> CODEC = MapCodec.unit(new RuneModelProperty());
+
+        @Override
+        public float get(ItemStack stack, ClientLevel level, ItemOwner owner, int seed) {
+            return runeModel(stack, level, owner, seed);
+        }
+
+        @Override
+        public MapCodec<RuneModelProperty> type() {
+            return CODEC;
+        }
     }
 }

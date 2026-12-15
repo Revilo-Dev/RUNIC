@@ -5,7 +5,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.*;
@@ -67,7 +67,7 @@ public final class RunicCommandHelper {
             return false;
         }
 
-        ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+        Identifier id = enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null);
         if (id == null) return false;
         RunicUpgradePreview result = RunicUpgradeService.apply(stack,
                 new RunicUpgrade(RunicMod.id("effect"), java.util.Optional.of(id), 0.0F, desired),
@@ -77,7 +77,7 @@ public final class RunicCommandHelper {
         return true;
     }
 
-    public static boolean applySynergy(ItemStack stack, net.minecraft.resources.ResourceLocation synergyId) {
+    public static boolean applySynergy(ItemStack stack, net.minecraft.resources.Identifier synergyId) {
         if (stack.isEmpty() || !SynergyRegistry.isRegisteredResult(synergyId) || RunicItemData.hasSynergy(stack, synergyId)) {
             return false;
         }
@@ -182,6 +182,7 @@ public final class RunicCommandHelper {
 
     // checks whether it can apply stat to
     private static boolean canApplyStatTo(ItemStack target, RuneStatType stat) {
+        if (!net.revilodev.runic.stat.RuneStacking.canAdd(target, stat)) return false;
         EquipmentSlot armorSlot = RunicItemTargets.armorSlot(target);
 
         return switch (stat) {
@@ -201,6 +202,7 @@ public final class RunicCommandHelper {
             case HEALTH, RESISTANCE, FIRE_RESISTANCE, BLAST_RESISTANCE,
                     PROJECTILE_RESISTANCE, KNOCKBACK_RESISTANCE,
                     TOUGHNESS, STONE, AEGIS -> armorSlot != null;
+            case BLOCK_CHANCE -> target.getItem() instanceof ShieldItem;
             case DURABILITY -> target.isDamageableItem();
         };
     }

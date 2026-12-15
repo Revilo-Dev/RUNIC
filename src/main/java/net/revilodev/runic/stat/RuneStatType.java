@@ -41,6 +41,7 @@ public enum RuneStatType implements StringRepresentable {
     FANGS("fangs", 8, 15, 4, 8, 35.0F),
     STONE("stone", 10, 20, 5, 10, 30.0F),
     AEGIS("aegis", 3, 8, 1, 4, 12.0F),
+    BLOCK_CHANCE("block_chance", 5, 20, 5, 20, 20.0F),
     JUMP_HEIGHT("jump_height", 6, 18, 3, 9, 25.0F),
     POWER("power", 8, 25, 4, 13, 0.0F),
     ABILITY_POWER("ability_power", 8, 25, 4, 13, 0.0F);

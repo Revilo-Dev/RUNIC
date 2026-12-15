@@ -16,7 +16,7 @@ public final class RelicBossDrops {
 
     @SubscribeEvent
     public static void onLivingDrops(LivingDropsEvent event) {
-        if (event.getEntity().level().isClientSide) return;
+        if (event.getEntity().level().isClientSide()) return;
 
         Item relic = relicFor(event.getEntity().getType());
         if (relic == null) return;

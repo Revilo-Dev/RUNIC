@@ -2,11 +2,12 @@ package net.revilodev.runic.event;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.world.item.CreativeModeTab;
-import net.minecraft.world.item.EnchantedBookItem;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.enchantment.Enchantment;
-import net.minecraft.world.item.enchantment.EnchantmentInstance;
+import net.minecraft.world.item.enchantment.ItemEnchantments;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -24,15 +25,16 @@ public final class ItemBlacklistEvents {
         var enchReg = Minecraft.getInstance()
                 .level
                 .registryAccess()
-                .registryOrThrow(Registries.ENCHANTMENT);
+                .lookupOrThrow(Registries.ENCHANTMENT);
 
-        enchReg.holders().forEach(holder -> {
+        enchReg.listElements().forEach(holder -> {
             Enchantment ench = holder.value();
             for (int lvl = ench.getMinLevel(); lvl <= ench.getMaxLevel(); lvl++) {
                 ItemStack book =
-                        EnchantedBookItem.createForEnchantment(
-                                new EnchantmentInstance(holder, lvl)
-                        );
+                        new ItemStack(Items.ENCHANTED_BOOK);
+                ItemEnchantments.Mutable enchantments = new ItemEnchantments.Mutable(ItemEnchantments.EMPTY);
+                enchantments.set(holder, lvl);
+                book.set(DataComponents.STORED_ENCHANTMENTS, enchantments.toImmutable());
                 event.remove(book, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
             }
         });

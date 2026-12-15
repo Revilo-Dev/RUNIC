@@ -1,66 +1,36 @@
 package net.revilodev.runic.client;
 
-import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.math.Axis;
-import net.minecraft.Util;
+import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.renderer.LightTexture;
-import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
-import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 
 public final class ArtisansPreviewRenderer {
     private ArtisansPreviewRenderer() {}
 
-    public static void render(GuiGraphics gg, ItemStack stack,
+    public static void render(GuiGraphicsExtractor gg, ItemStack stack,
                               int absX, int absY, int w, int h, float partialTick) {
         if (stack == null || stack.isEmpty()) return;
 
         Minecraft mc = Minecraft.getInstance();
-        ItemRenderer itemRenderer = mc.getItemRenderer();
         Level level = mc.level;
-
 
         gg.enableScissor(absX, absY, absX + w, absY + h);
 
-        PoseStack ps = gg.pose();
-        MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        gg.pose().pushMatrix();
+        gg.pose().translate(absX + w / 2f, absY + (h * 0.55f));
 
-        ps.pushPose();
+        float s = (Math.min(w, h) * 0.9f) / 16f;
+        gg.pose().scale(s, s);
 
-        // keep the preview above the rest of the screen
-        ps.translate(absX + w / 2f, absY + (h * 0.55f), 200.0f);
-
-        // fit model to box
-        float s = ((Math.min(w, h) * 0.9f) / 16f) * 10f;
-        ps.scale(s, -s, s);
-
-        // tilt + spin over time
         float t = level != null ? (level.getGameTime() + partialTick)
                 : (float) (Util.getMillis() / 50.0);
-        float yaw = (t * 2.0f) % 360.0f;  // slow spin
-        ps.mulPose(Axis.XP.rotationDegrees(15.0f));
-        ps.mulPose(Axis.YP.rotationDegrees(yaw));
+        float angle = (float) Math.toRadians((t * 2.0f) % 360.0f);
+        gg.pose().rotate(angle);
+        gg.item(stack, -8, -8);
+        gg.pose().popMatrix();
 
-        itemRenderer.renderStatic(
-                stack,
-                ItemDisplayContext.FIXED,
-                LightTexture.FULL_BRIGHT,
-                OverlayTexture.NO_OVERLAY,
-                ps,
-                buffers,
-                level,
-                0
-        );
-
-        ps.popPose();
-
-
-        buffers.endBatch();
         gg.disableScissor();
     }
 }

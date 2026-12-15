@@ -3,14 +3,14 @@ package net.revilodev.runic.particle;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
-import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
-import net.minecraft.client.particle.TextureSheetParticle;
 import net.minecraft.core.particles.SimpleParticleType;
+import net.minecraft.util.RandomSource;
 
 
 
-public class StunStarParticle extends TextureSheetParticle {
+public class StunStarParticle extends SingleQuadParticle {
 
     private final SpriteSet sprites;
 
@@ -20,7 +20,7 @@ public class StunStarParticle extends TextureSheetParticle {
             double vx, double vy, double vz,
             SpriteSet sprites
     ) {
-        super(level, x, y, z, vx, vy, vz);
+        super(level, x, y, z, vx, vy, vz, sprites.first());
         this.sprites = sprites;
 
         this.setSize(0.16F, 0.16F);
@@ -40,8 +40,8 @@ public class StunStarParticle extends TextureSheetParticle {
     }
 
     @Override
-    public ParticleRenderType getRenderType() {
-        return ParticleRenderType.PARTICLE_SHEET_TRANSLUCENT;
+    protected Layer getLayer() {
+        return Layer.TRANSLUCENT;
     }
 
     public static class Provider implements ParticleProvider<SimpleParticleType> {
@@ -57,7 +57,8 @@ public class StunStarParticle extends TextureSheetParticle {
                 SimpleParticleType type,
                 ClientLevel level,
                 double x, double y, double z,
-                double vx, double vy, double vz
+                double vx, double vy, double vz,
+                RandomSource random
         ) {
             return new StunStarParticle(level, x, y, z, vx, vy, vz, sprites);
         }

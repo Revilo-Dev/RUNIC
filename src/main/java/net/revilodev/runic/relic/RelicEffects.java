@@ -1,7 +1,7 @@
 package net.revilodev.runic.relic;
 
 import net.minecraft.core.particles.ParticleTypes;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -22,8 +22,8 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Guardian;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.entity.projectile.DragonFireball;
-import net.minecraft.world.entity.projectile.WitherSkull;
+import net.minecraft.world.entity.projectile.hurtingprojectile.DragonFireball;
+import net.minecraft.world.entity.projectile.hurtingprojectile.WitherSkull;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.HitResult;
@@ -40,7 +40,6 @@ import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
 import net.neoforged.neoforge.event.entity.player.ArrowLooseEvent;
 import net.neoforged.neoforge.event.entity.player.AttackEntityEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
-import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.tick.EntityTickEvent;
 import net.neoforged.neoforge.network.PacketDistributor;
 import net.revilodev.runic.RunicConfig;
@@ -75,8 +74,8 @@ public final class RelicEffects {
 
 
     public static void useRelicPower(ServerPlayer player) {
-        if (player == null || player.level().isClientSide) return;
-        ResourceLocation relic = activeFullSet(player);
+        if (player == null || player.level().isClientSide()) return;
+        Identifier relic = activeFullSet(player);
         if (relic == null) return;
 
         long now = player.level().getGameTime();
@@ -121,12 +120,12 @@ public final class RelicEffects {
         if (!(event.getEntity() instanceof Player player) || !(event.getTarget() instanceof LivingEntity target)) {
             return;
         }
-        if (player.level().isClientSide) {
+        if (player.level().isClientSide()) {
             return;
         }
 
         ItemStack weapon = player.getMainHandItem();
-        ResourceLocationHelper helper = new ResourceLocationHelper(weapon);
+        IdentifierHelper helper = new IdentifierHelper(weapon);
 
         if (helper.is(RelicRegistry.DRAGON_HEART)) {
             int extraSeconds = RunicConfig.dragonHeartBurnDurationBonusSeconds();
@@ -154,7 +153,7 @@ public final class RelicEffects {
     @SubscribeEvent
     public static void onItemAttributes(ItemAttributeModifierEvent event) {
         ItemStack stack = event.getItemStack();
-        ResourceLocation relic = RunicItemData.getRelicId(stack);
+        Identifier relic = RunicItemData.getRelicId(stack);
         if (relic == null) return;
 
         EquipmentSlot armorSlot = RunicItemTargets.armorSlot(stack);
@@ -188,7 +187,7 @@ public final class RelicEffects {
     @SubscribeEvent
     public static void onIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity entity = event.getEntity();
-        if (entity.level().isClientSide) return;
+        if (entity.level().isClientSide()) return;
 
         if (armorCount(entity, RelicRegistry.WITHER_CHARGE) > 0 && event.getSource().is(DamageTypes.WITHER)) {
             event.setCanceled(true);
@@ -257,16 +256,8 @@ public final class RelicEffects {
     }
 
     @SubscribeEvent
-    public static void onBlockBreak(BlockEvent.BreakEvent event) {
-        if (!(event.getPlayer() instanceof Player player) || player.level().isClientSide) {
-            return;
-        }
-        maybeApplyExtraDurability(player, player.getMainHandItem());
-    }
-
-    @SubscribeEvent
     public static void onProjectileImpact(ProjectileImpactEvent event) {
-        if (!(event.getProjectile() instanceof WitherSkull skull) || skull.level().isClientSide) return;
+        if (!(event.getProjectile() instanceof WitherSkull skull) || skull.level().isClientSide()) return;
         if (!skull.getPersistentData().getBoolean(RUNIC_WITHER_SKULL)) return;
 
         AreaEffectCloud cloud = new AreaEffectCloud(skull.level(), skull.getX(), skull.getY(), skull.getZ());
@@ -283,12 +274,12 @@ public final class RelicEffects {
 
     @SubscribeEvent
     public static void onEntityTick(EntityTickEvent.Post event) {
-        if (event.getEntity() instanceof LivingEntity living && !living.level().isClientSide
+        if (event.getEntity() instanceof LivingEntity living && !living.level().isClientSide()
                 && armorCount(living, RelicRegistry.WITHER_CHARGE) > 0 && living.hasEffect(MobEffects.WITHER)) {
             living.removeEffect(MobEffects.WITHER);
         }
 
-        if (!(event.getEntity() instanceof Guardian guardian) || guardian.level().isClientSide) return;
+        if (!(event.getEntity() instanceof Guardian guardian) || guardian.level().isClientSide()) return;
         long until = guardian.getPersistentData().getLong(GUARDIAN_BEAM_UNTIL);
         if (until <= 0L) return;
         guardian.setInvisible(true);
@@ -344,7 +335,7 @@ public final class RelicEffects {
     }
 
     private static void maybeApplyExtraDurability(LivingEntity entity, ItemStack stack) {
-        if (entity == null || stack.isEmpty() || !stack.isDamageableItem() || entity.level().isClientSide) {
+        if (entity == null || stack.isEmpty() || !stack.isDamageableItem() || entity.level().isClientSide()) {
             return;
         }
         int extra = rollExtraDurabilityDamage(stack, entity.getRandom());
@@ -442,7 +433,7 @@ public final class RelicEffects {
 
 
     private static void maybeWardensSoulPulse(LivingEntity wearer, float damageTaken) {
-        if (wearer.level().isClientSide || damageTaken <= 0.0F) {
+        if (wearer.level().isClientSide() || damageTaken <= 0.0F) {
             return;
         }
 
@@ -478,8 +469,8 @@ public final class RelicEffects {
         wearer.getPersistentData().putLong(WARDEN_PULSE_COOLDOWN, gameTime + RunicConfig.wardensSoulFullSetSonicPulseCooldownTicks());
     }
 
-    private static ResourceLocation activeFullSet(LivingEntity wearer) {
-        for (ResourceLocation id : List.of(RelicRegistry.DRAGON_HEART, RelicRegistry.ELDER_GUARDIANS_EYE,
+    private static Identifier activeFullSet(LivingEntity wearer) {
+        for (Identifier id : List.of(RelicRegistry.DRAGON_HEART, RelicRegistry.ELDER_GUARDIANS_EYE,
                 RelicRegistry.WITHER_CHARGE, RelicRegistry.WARDENS_SOUL)) {
             if (RelicRegistry.hasFullRelicSet(wearer, id)) return id;
         }
@@ -600,7 +591,7 @@ public final class RelicEffects {
         return 1.0D + Math.min(0.35D, Math.max(0.0D, abilityPower) / 200.0D);
     }
 
-    private static int armorCount(LivingEntity entity, ResourceLocation relicId) {
+    private static int armorCount(LivingEntity entity, Identifier relicId) {
         int count = 0;
         for (EquipmentSlot slot : List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET)) {
             if (relicId.equals(RunicItemData.getRelicId(entity.getItemBySlot(slot)))) {
@@ -622,7 +613,7 @@ public final class RelicEffects {
 
     private static void addModifier(ItemAttributeModifierEvent event, net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> attribute,
                                     String path, double amount, AttributeModifier.Operation operation, EquipmentSlotGroup slot) {
-        ResourceLocation id = ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "relic/" + path);
+        Identifier id = Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "relic/" + path);
         event.addModifier(attribute, new AttributeModifier(id, amount, operation), slot);
     }
 
@@ -637,8 +628,8 @@ public final class RelicEffects {
         }
     }
 
-    private record ResourceLocationHelper(ItemStack stack) {
-        boolean is(net.minecraft.resources.ResourceLocation relicId) {
+    private record IdentifierHelper(ItemStack stack) {
+        boolean is(net.minecraft.resources.Identifier relicId) {
             return relicId.equals(RunicItemData.getRelicId(stack));
         }
 

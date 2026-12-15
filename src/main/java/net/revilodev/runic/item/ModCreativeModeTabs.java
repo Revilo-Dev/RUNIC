@@ -5,7 +5,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
@@ -54,11 +54,11 @@ public class ModCreativeModeTabs {
                         output.accept(ModItems.ELDER_GUARDIANS_EYE.get());
                         output.accept(ModItems.WITHER_CHARGE.get());
                         output.accept(ModItems.WARDENS_SOUL.get());
-                        for (ResourceLocation id : MythicRuneRegistry.ids()) {
+                        for (Identifier id : MythicRuneRegistry.ids()) {
                             ItemStack mythic = RuneItem.createMythicRune(id);
                             if (!mythic.isEmpty()) output.accept(mythic);
                         }
-                        for (ResourceLocation id : SynergyRegistry.ids()) {
+                        for (Identifier id : SynergyRegistry.ids()) {
                             ItemStack synergy = RuneItem.createSynergyRune(id);
                             if (!synergy.isEmpty()) output.accept(synergy);
                         }
@@ -77,7 +77,7 @@ public class ModCreativeModeTabs {
                         params.holders()
                                 .lookup(Registries.ENCHANTMENT)
                                 .ifPresent((HolderLookup.RegistryLookup<Enchantment> enchants) -> {
-                                    for (ResourceLocation id : RuneItem.allowedEffectIds()) {
+                                    for (Identifier id : RuneItem.allowedEffectIds()) {
                                         ResourceKey<Enchantment> key = ResourceKey.create(Registries.ENCHANTMENT, id);
                                         enchants.get(key).ifPresent((Holder<Enchantment> holder) -> {
                                             ItemStack effectRune = RuneItem.createEffectRune(holder);

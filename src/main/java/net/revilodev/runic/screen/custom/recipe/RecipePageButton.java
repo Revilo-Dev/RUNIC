@@ -1,10 +1,10 @@
 package net.revilodev.runic.screen.custom.recipe;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.revilodev.runic.RunicMod;
 
 
@@ -12,14 +12,14 @@ public final class RecipePageButton extends AbstractWidget {
     private static final int W = 12;
     private static final int H = 17;
 
-    private static final ResourceLocation BACK =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_backward.png");
-    private static final ResourceLocation BACK_H =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_backward_highlighted.png");
-    private static final ResourceLocation FWD =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_forward.png");
-    private static final ResourceLocation FWD_H =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_forward_highlighted.png");
+    private static final Identifier BACK =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_backward.png");
+    private static final Identifier BACK_H =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_backward_highlighted.png");
+    private static final Identifier FWD =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_forward.png");
+    private static final Identifier FWD_H =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/page_forward_highlighted.png");
 
     private final boolean forward;
     private final Runnable onPress;
@@ -39,8 +39,8 @@ public final class RecipePageButton extends AbstractWidget {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
-        ResourceLocation tex;
+    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
+        Identifier tex;
         if (forward) tex = this.isHoveredOrFocused() ? FWD_H : FWD;
         else tex = this.isHoveredOrFocused() ? BACK_H : BACK;
 

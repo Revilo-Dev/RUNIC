@@ -9,7 +9,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
@@ -32,15 +32,15 @@ import java.util.Optional;
 
 public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
     private static final ResourceKey<Registry<Enchantment>> ENCHANTMENT_REGISTRY =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath("minecraft", "enchantment"));
+            ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath("minecraft", "enchantment"));
 
     public static final MapCodec<EtchingTableRecipe> CODEC = RecordCodecBuilder.mapCodec(inst -> inst.group(
             Ingredient.CODEC.fieldOf("base").forGetter(EtchingTableRecipe::base),
             Ingredient.CODEC.fieldOf("material").forGetter(EtchingTableRecipe::material),
             ItemStack.CODEC.fieldOf("result").forGetter(EtchingTableRecipe::result),
             RuneStatType.CODEC.optionalFieldOf("stat").forGetter(EtchingTableRecipe::stat),
-            ResourceLocation.CODEC.optionalFieldOf("effect").forGetter(EtchingTableRecipe::effect),
-            ResourceLocation.CODEC.optionalFieldOf("mythic").forGetter(EtchingTableRecipe::mythic)
+            Identifier.CODEC.optionalFieldOf("effect").forGetter(EtchingTableRecipe::effect),
+            Identifier.CODEC.optionalFieldOf("mythic").forGetter(EtchingTableRecipe::mythic)
     ).apply(inst, EtchingTableRecipe::new));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EtchingTableRecipe> STREAM_CODEC = StreamCodec.composite(
@@ -48,8 +48,8 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
             Ingredient.CONTENTS_STREAM_CODEC, EtchingTableRecipe::material,
             ItemStack.STREAM_CODEC, EtchingTableRecipe::result,
             net.minecraft.network.codec.ByteBufCodecs.optional(RuneStatType.STREAM_CODEC), EtchingTableRecipe::stat,
-            net.minecraft.network.codec.ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), EtchingTableRecipe::effect,
-            net.minecraft.network.codec.ByteBufCodecs.optional(ResourceLocation.STREAM_CODEC), EtchingTableRecipe::mythic,
+            net.minecraft.network.codec.ByteBufCodecs.optional(Identifier.STREAM_CODEC), EtchingTableRecipe::effect,
+            net.minecraft.network.codec.ByteBufCodecs.optional(Identifier.STREAM_CODEC), EtchingTableRecipe::mythic,
             EtchingTableRecipe::new
     );
 
@@ -57,10 +57,10 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
     private final Ingredient material;
     private final ItemStack result;
     private final Optional<RuneStatType> stat;
-    private final Optional<ResourceLocation> effect;
-    private final Optional<ResourceLocation> mythic;
+    private final Optional<Identifier> effect;
+    private final Optional<Identifier> mythic;
 
-    public EtchingTableRecipe(Ingredient base, Ingredient material, ItemStack result, Optional<RuneStatType> stat, Optional<ResourceLocation> effect, Optional<ResourceLocation> mythic) {
+    public EtchingTableRecipe(Ingredient base, Ingredient material, ItemStack result, Optional<RuneStatType> stat, Optional<Identifier> effect, Optional<Identifier> mythic) {
         this.base = base;
         this.material = material;
         this.result = result;
@@ -85,11 +85,11 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
         return stat;
     }
 
-    public Optional<ResourceLocation> effect() {
+    public Optional<Identifier> effect() {
         return effect;
     }
 
-    public Optional<ResourceLocation> mythic() {
+    public Optional<Identifier> mythic() {
         return mythic;
     }
 
@@ -111,7 +111,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
     }
 
     @Override
-    public ItemStack assemble(EtchingTableInput input, HolderLookup.Provider registries) {
+    public ItemStack assemble(EtchingTableInput input) {
         if (RunicConfig.disableInscriptionCrafting() && isInscriptionRecipe()) {
             return ItemStack.EMPTY;
         }
@@ -134,7 +134,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
         }
 
         if (effect.isPresent()) {
-            Holder<Enchantment> ench = enchantmentHolderOrNull(registries, effect.get());
+            Holder<Enchantment> ench = enchantmentHolderOrNull(effect.get());
             if (ench != null && EtchingItem.isEffectEnchantment(ench)) {
                 EtchingItem.setStoredEnchantment(out, ench, RuneItem.forcedEtchingEffectLevel(ench));
             }
@@ -157,7 +157,7 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
         return !direct.isEmpty();
     }
 
-    private static boolean stackHasEnchantmentId(ItemStack stack, ResourceLocation id) {
+    private static boolean stackHasEnchantmentId(ItemStack stack, Identifier id) {
         ItemEnchantments stored = stack.getOrDefault(DataComponents.STORED_ENCHANTMENTS, ItemEnchantments.EMPTY);
         if (!stored.isEmpty()) {
             for (Holder<Enchantment> h : stored.keySet()) {
@@ -175,34 +175,42 @@ public final class EtchingTableRecipe implements Recipe<EtchingTableInput> {
         return false;
     }
 
-    private static boolean holderIdEquals(Holder<Enchantment> h, ResourceLocation id) {
-        return h.unwrapKey().map(k -> k.location().equals(id)).orElse(false);
+    private static boolean holderIdEquals(Holder<Enchantment> h, Identifier id) {
+        return h.unwrapKey().map(k -> k.identifier().equals(id)).orElse(false);
     }
 
-    private static Holder<Enchantment> enchantmentHolderOrNull(HolderLookup.Provider registries, ResourceLocation id) {
+    private static Holder<Enchantment> enchantmentHolderOrNull(Identifier id) {
         ResourceKey<Enchantment> key = ResourceKey.create(ENCHANTMENT_REGISTRY, id);
-        return registries.lookup(ENCHANTMENT_REGISTRY).flatMap(l -> l.get(key)).orElse(null);
+        return null;
     }
 
     @Override
-    public boolean canCraftInDimensions(int width, int height) {
-        return true;
-    }
-
-    @Override
-    public ItemStack getResultItem(HolderLookup.Provider registries) {
-        ItemStack out = result.copy();
-        mythic.ifPresent(id -> MythicRuneRegistry.setItemRuneId(out, id));
-        return out;
-    }
-
-    @Override
-    public RecipeSerializer<?> getSerializer() {
+    public RecipeSerializer<EtchingTableRecipe> getSerializer() {
         return ModRecipeSerializers.ETCHING_TABLE.get();
     }
 
     @Override
-    public RecipeType<?> getType() {
+    public RecipeType<EtchingTableRecipe> getType() {
         return ModRecipeTypes.ETCHING_TABLE.get();
+    }
+
+    @Override
+    public boolean showNotification() {
+        return false;
+    }
+
+    @Override
+    public String group() {
+        return "";
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.PlacementInfo placementInfo() {
+        return net.minecraft.world.item.crafting.PlacementInfo.NOT_PLACEABLE;
+    }
+
+    @Override
+    public net.minecraft.world.item.crafting.RecipeBookCategory recipeBookCategory() {
+        return new net.minecraft.world.item.crafting.RecipeBookCategory();
     }
 }

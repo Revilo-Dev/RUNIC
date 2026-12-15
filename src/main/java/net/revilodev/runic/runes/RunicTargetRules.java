@@ -6,7 +6,7 @@ import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.tags.TagKey;
@@ -27,7 +27,7 @@ public final class RunicTargetRules extends SimpleJsonResourceReloadListener {
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> objects,
+    protected void apply(Map<Identifier, JsonElement> objects,
                          ResourceManager manager,
                          ProfilerFiller profiler) {
         List<RunicTargetDefinition> next = new ArrayList<>();

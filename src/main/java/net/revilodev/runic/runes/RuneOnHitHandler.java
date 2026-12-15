@@ -4,7 +4,7 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
@@ -30,12 +30,12 @@ import net.revilodev.runic.synergy.SynergyEffects;
 @EventBusSubscriber(modid = RunicMod.MOD_ID)
 public final class RuneOnHitHandler {
 
-    private static final ResourceLocation BLEEDING_ID =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "bleeding");
-    private static final ResourceLocation STUN_ID =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "stunning");
-    private static final ResourceLocation SHOCK_ID =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "shocking");
+    private static final Identifier BLEEDING_ID =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "bleeding");
+    private static final Identifier STUN_ID =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "stunning");
+    private static final Identifier SHOCK_ID =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "shocking");
 
     private RuneOnHitHandler() {}
 
@@ -43,7 +43,7 @@ public final class RuneOnHitHandler {
     public static void onAttackEntity(AttackEntityEvent event) {
         if (!(event.getEntity() instanceof Player player)) return;
         if (!(event.getTarget() instanceof LivingEntity target)) return;
-        if (player.level().isClientSide) return;
+        if (player.level().isClientSide()) return;
 
         ItemStack weapon = player.getMainHandItem();
         if (weapon.isEmpty()) return;
@@ -67,19 +67,19 @@ public final class RuneOnHitHandler {
                         }
                     });
 
-            tryRollEffect(stats, RuneStatType.POISON_CHANCE, ResourceLocation.withDefaultNamespace("poison"), weapon, target, rand,
-                    () -> applyVanillaEffect(target, weapon, ResourceLocation.withDefaultNamespace("poison"), 100, 0, MobEffects.POISON));
+            tryRollEffect(stats, RuneStatType.POISON_CHANCE, Identifier.withDefaultNamespace("poison"), weapon, target, rand,
+                    () -> applyVanillaEffect(target, weapon, Identifier.withDefaultNamespace("poison"), 100, 0, MobEffects.POISON));
 
-            tryRollEffect(stats, RuneStatType.WEAKENING_CHANCE, ResourceLocation.withDefaultNamespace("weakness"), weapon, target, rand,
-                    () -> applyVanillaEffect(target, weapon, ResourceLocation.withDefaultNamespace("weakness"), 120, 0, MobEffects.WEAKNESS));
+            tryRollEffect(stats, RuneStatType.WEAKENING_CHANCE, Identifier.withDefaultNamespace("weakness"), weapon, target, rand,
+                    () -> applyVanillaEffect(target, weapon, Identifier.withDefaultNamespace("weakness"), 120, 0, MobEffects.WEAKNESS));
 
-            tryRollEffect(stats, RuneStatType.FLAME_CHANCE, ResourceLocation.withDefaultNamespace("flame"), weapon, target, rand,
+            tryRollEffect(stats, RuneStatType.FLAME_CHANCE, Identifier.withDefaultNamespace("flame"), weapon, target, rand,
                     () -> target.setRemainingFireTicks(80));
 
-            tryRollEffect(stats, RuneStatType.WITHERING_CHANCE, ResourceLocation.withDefaultNamespace("wither"), weapon, target, rand,
-                    () -> applyVanillaEffect(target, weapon, ResourceLocation.withDefaultNamespace("wither"), 100, 0, MobEffects.WITHER));
+            tryRollEffect(stats, RuneStatType.WITHERING_CHANCE, Identifier.withDefaultNamespace("wither"), weapon, target, rand,
+                    () -> applyVanillaEffect(target, weapon, Identifier.withDefaultNamespace("wither"), 100, 0, MobEffects.WITHER));
 
-            tryRollEffect(stats, RuneStatType.FREEZING_CHANCE, ResourceLocation.withDefaultNamespace("freezing"), weapon, target, rand,
+            tryRollEffect(stats, RuneStatType.FREEZING_CHANCE, Identifier.withDefaultNamespace("freezing"), weapon, target, rand,
                     () -> {
                         int level = stats.get(RuneStatType.FREEZING_CHANCE) <= RuneStatType.FREEZING_CHANCE.etchingMaxPercent() ? 1 : 2;
                         SynergyEffects.markFrozen(target, player, level);
@@ -91,7 +91,7 @@ public final class RuneOnHitHandler {
 
     private static void tryRollEffect(RuneStats stats,
                                       RuneStatType type,
-                                      ResourceLocation effect,
+                                      Identifier effect,
                                       ItemStack source,
                                       LivingEntity target,
                                       RandomSource rand,
@@ -107,7 +107,7 @@ public final class RuneOnHitHandler {
 
 
     private static boolean applyCustomEffectOrSkip(LivingEntity target,
-                                                   ResourceLocation id,
+                                                   Identifier id,
                                                    int duration,
                                                    int amplifier, ItemStack source) {
 
@@ -139,7 +139,7 @@ public final class RuneOnHitHandler {
         return true;
     }
 
-    private static void applyVanillaEffect(LivingEntity target, ItemStack source, ResourceLocation id,
+    private static void applyVanillaEffect(LivingEntity target, ItemStack source, Identifier id,
                                            int duration, int amplifier, Holder<MobEffect> effect) {
         RunicEffectBehavior behavior = RunicEffectEnchantmentData.behavior(id);
         int adjustedDuration = Math.max(0, Math.round(duration * behavior.durationMultiplier()));

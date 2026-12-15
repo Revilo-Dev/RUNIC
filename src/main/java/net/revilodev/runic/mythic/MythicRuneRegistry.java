@@ -1,7 +1,7 @@
 package net.revilodev.runic.mythic;
 
 import net.minecraft.ChatFormatting;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.RunicMod;
@@ -18,13 +18,13 @@ import java.util.List;
 import java.util.Map;
 
 public final class MythicRuneRegistry {
-    public static final ResourceLocation RUIN = id("ruin");
-    public static final ResourceLocation DOMINION = id("dominion");
-    public static final ResourceLocation HUNGER = id("hunger");
-    public static final ResourceLocation VOID = id("void");
-    public static final ResourceLocation ASCENDANCE = id("ascendance");
+    public static final Identifier RUIN = id("ruin");
+    public static final Identifier DOMINION = id("dominion");
+    public static final Identifier HUNGER = id("hunger");
+    public static final Identifier VOID = id("void");
+    public static final Identifier ASCENDANCE = id("ascendance");
 
-    private static final Map<ResourceLocation, MythicRuneDefinition> DEFINITIONS = new LinkedHashMap<>();
+    private static final Map<Identifier, MythicRuneDefinition> DEFINITIONS = new LinkedHashMap<>();
 
     static {
         register(new MythicRuneDefinition(
@@ -92,23 +92,23 @@ public final class MythicRuneRegistry {
         DEFINITIONS.put(definition.id(), definition);
     }
 
-    public static ResourceLocation id(String path) {
-        return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "mythic/" + path);
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "mythic/" + path);
     }
 
-    public static List<ResourceLocation> ids() {
+    public static List<Identifier> ids() {
         return List.copyOf(DEFINITIONS.keySet());
     }
 
-    public static MythicRuneDefinition get(ResourceLocation id) {
+    public static MythicRuneDefinition get(Identifier id) {
         return id == null ? null : DEFINITIONS.get(id);
     }
 
-    public static boolean isKnown(ResourceLocation id) {
+    public static boolean isKnown(Identifier id) {
         return get(id) != null;
     }
 
-    public static boolean canApplyTo(ItemStack stack, ResourceLocation id) {
+    public static boolean canApplyTo(ItemStack stack, Identifier id) {
         if (stack == null || stack.isEmpty() || id == null) return false;
         if (GearAttributes.has(stack, GearAttribute.DISSONANT)) return false;
         if (DOMINION.equals(id)) {
@@ -121,25 +121,25 @@ public final class MythicRuneRegistry {
         return getItemRuneId(stack) != null;
     }
 
-    public static ResourceLocation getItemRuneId(ItemStack stack) {
+    public static Identifier getItemRuneId(ItemStack stack) {
         net.revilodev.runic.gear.RunicDataMigration.migrate(stack);
         return stack.get(ModDataComponents.MYTHIC_RUNE_ITEM.get());
     }
 
-    public static void setItemRuneId(ItemStack stack, ResourceLocation runeId) {
+    public static void setItemRuneId(ItemStack stack, Identifier runeId) {
         if (runeId == null) stack.remove(ModDataComponents.MYTHIC_RUNE_ITEM.get());
         else stack.set(ModDataComponents.MYTHIC_RUNE_ITEM.get(), runeId);
     }
 
-    public static List<ResourceLocation> getApplied(ItemStack stack) {
+    public static List<Identifier> getApplied(ItemStack stack) {
         return RunicItemData.getMythicRunes(stack);
     }
 
-    public static boolean has(ItemStack stack, ResourceLocation id) {
+    public static boolean has(ItemStack stack, Identifier id) {
         return RunicItemData.hasMythicRune(stack, id);
     }
 
-    public static void add(ItemStack stack, ResourceLocation id) {
+    public static void add(ItemStack stack, Identifier id) {
         RunicItemData.addMythicRune(stack, id);
     }
 
@@ -149,7 +149,7 @@ public final class MythicRuneRegistry {
 
     public static double dominionMultiplier(ItemStack stack) {
         int count = 0;
-        for (ResourceLocation id : getApplied(stack)) {
+        for (Identifier id : getApplied(stack)) {
             if (DOMINION.equals(id)) {
                 count++;
             }
@@ -162,7 +162,7 @@ public final class MythicRuneRegistry {
 
     public static double dominionSynergyMultiplier(ItemStack stack) {
         int count = 0;
-        for (ResourceLocation id : getApplied(stack)) {
+        for (Identifier id : getApplied(stack)) {
             if (DOMINION.equals(id)) {
                 count++;
             }
@@ -175,7 +175,7 @@ public final class MythicRuneRegistry {
 
     public static double ruinDurabilityMultiplier(ItemStack stack) {
         int count = 0;
-        for (ResourceLocation id : getApplied(stack)) {
+        for (Identifier id : getApplied(stack)) {
             if (RUIN.equals(id)) {
                 count++;
             }
@@ -187,14 +187,14 @@ public final class MythicRuneRegistry {
     }
 
     public static List<net.minecraft.network.chat.Component> buildTooltip(ItemStack stack, boolean detailed) {
-        List<ResourceLocation> ids = getApplied(stack);
+        List<Identifier> ids = getApplied(stack);
         if (ids.isEmpty()) {
             return List.of();
         }
 
         List<net.minecraft.network.chat.Component> out = new ArrayList<>();
         out.add(net.minecraft.network.chat.Component.translatable("tooltip.runic.mythic_runes").withStyle(ChatFormatting.DARK_PURPLE));
-        for (ResourceLocation id : ids) {
+        for (Identifier id : ids) {
             MythicRuneDefinition definition = get(id);
             net.minecraft.network.chat.Component name = definition == null
                     ? net.minecraft.network.chat.Component.translatable("tooltip.runic.mythic_unknown")

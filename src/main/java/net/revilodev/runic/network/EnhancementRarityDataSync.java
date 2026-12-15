@@ -4,7 +4,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.network.handling.IPayloadHandler;
 import net.revilodev.runic.RunicMod;
 import net.revilodev.runic.loot.rarity.EnhancementRarities;
@@ -13,9 +13,9 @@ import java.util.HashMap;
 import java.util.Map;
 
 public record EnhancementRarityDataSync(String defaultKey,
-                                        Map<ResourceLocation, String> entries) implements CustomPacketPayload {
-    public static final ResourceLocation ID =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "enhancement_rarities");
+                                        Map<Identifier, String> entries) implements CustomPacketPayload {
+    public static final Identifier ID =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "enhancement_rarities");
     public static final Type<EnhancementRarityDataSync> TYPE = new Type<>(ID);
 
     public static final StreamCodec<RegistryFriendlyByteBuf, EnhancementRarityDataSync> CODEC =
@@ -24,9 +24,9 @@ public record EnhancementRarityDataSync(String defaultKey,
                 public EnhancementRarityDataSync decode(RegistryFriendlyByteBuf buf) {
                     String defaultKey = buf.readUtf();
                     int count = buf.readVarInt();
-                    Map<ResourceLocation, String> entries = new HashMap<>();
+                    Map<Identifier, String> entries = new HashMap<>();
                     for (int i = 0; i < count; i++) {
-                        ResourceLocation id = ResourceLocation.parse(buf.readUtf());
+                        Identifier id = Identifier.parse(buf.readUtf());
                         String rarityKey = buf.readUtf();
                         entries.put(id, rarityKey);
                     }

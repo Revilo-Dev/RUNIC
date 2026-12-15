@@ -1,12 +1,12 @@
 package net.revilodev.runic.mythic;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.function.Supplier;
 
 public record MythicRuneDefinition(
-        ResourceLocation id,
+        Identifier id,
         String translationKey,
         Supplier<Integer> weight,
         Supplier<Double> ruinDamageBonusPercent,

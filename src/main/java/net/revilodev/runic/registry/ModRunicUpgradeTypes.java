@@ -2,7 +2,7 @@ package net.revilodev.runic.registry;
 
 import net.minecraft.core.Registry;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.neoforged.neoforge.registries.DeferredHolder;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.revilodev.runic.RunicMod;
@@ -10,7 +10,7 @@ import net.revilodev.runic.api.RunicUpgradeType;
 
 public final class ModRunicUpgradeTypes {
     public static final ResourceKey<Registry<RunicUpgradeType>> KEY =
-            ResourceKey.createRegistryKey(ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "runic_upgrade_type"));
+            ResourceKey.createRegistryKey(Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "runic_upgrade_type"));
     public static final DeferredRegister<RunicUpgradeType> TYPES = DeferredRegister.create(KEY, RunicMod.MOD_ID);
     public static final Registry<RunicUpgradeType> REGISTRY = TYPES.makeRegistry(builder -> builder.sync(true));
 

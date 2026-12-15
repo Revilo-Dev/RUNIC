@@ -10,6 +10,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ShieldItem;
 import net.minecraft.server.level.ServerPlayer;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -32,6 +33,15 @@ public final class RuneStatEvents {
 
         float amount = event.getAmount();
         if (amount <= 0.0F) return;
+
+        float blockChance = getTotal(target, RuneStatType.BLOCK_CHANCE);
+        boolean hasShield = target.getMainHandItem().getItem() instanceof ShieldItem
+                || target.getOffhandItem().getItem() instanceof ShieldItem;
+        if (hasShield && src.getEntity() != null && blockChance > 0.0F
+                && target.getRandom().nextFloat() <= blockChance / 100.0F) {
+            event.setAmount(0.0F);
+            return;
+        }
 
         float aegis = getTotal(target, RuneStatType.AEGIS);
         if (aegis > 0.0F && target.getRandom().nextFloat() <= aegis / 100.0F) {
@@ -74,7 +84,7 @@ public final class RuneStatEvents {
     @SubscribeEvent
     public static void onEntityJoin(EntityJoinLevelEvent event) {
         if (!(event.getEntity() instanceof LivingEntity entity)) return;
-        if (entity.level().isClientSide) return;
+        if (entity.level().isClientSide()) return;
 
         if (entity instanceof ServerPlayer player) {
             // Re-apply runic attributes once on join so persisted runic stats
@@ -102,7 +112,7 @@ public final class RuneStatEvents {
     @SubscribeEvent
     public static void onLivingTick(EntityTickEvent.Post event) {
         if (!(event.getEntity() instanceof LivingEntity entity)) return;
-        if (entity.level().isClientSide) return;
+        if (entity.level().isClientSide()) return;
 
         if (entity instanceof Player player && player.tickCount % 10 == 0) {
             reconcileRunicInventory(player);

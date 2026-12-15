@@ -1,27 +1,27 @@
 
 package net.revilodev.runic.screen.custom;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractButton;
 import net.minecraft.client.gui.narration.NarrationElementOutput;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.revilodev.runic.RunicMod;
 
 
 public final class ForgeButton extends AbstractButton {
-    private static final ResourceLocation TEX =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/forge_button.png");
-    private static final ResourceLocation TEX_H =
-            ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/forge_button_highlighted.png");
+    private static final Identifier TEX =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/forge_button.png");
+    private static final Identifier TEX_H =
+            Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/widget/forge_button_highlighted.png");
 
     private final Runnable onPress;
     private boolean canForge;
     private long rejectedAt;
-    private static final ResourceLocation TEX_DISABLED = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier TEX_DISABLED = Identifier.fromNamespaceAndPath(
             RunicMod.MOD_ID, "textures/gui/widget/forge_button_disabled.png");
     public void setCanForge(boolean value) { canForge = value; }
-    private static final ResourceLocation TEX_UNAVAILABLE = ResourceLocation.fromNamespaceAndPath(
+    private static final Identifier TEX_UNAVAILABLE = Identifier.fromNamespaceAndPath(
             RunicMod.MOD_ID, "textures/gui/widget/forge_button_unavailable.png");
 
     public ForgeButton(int x, int y, Runnable onPress) {
@@ -36,7 +36,7 @@ public final class ForgeButton extends AbstractButton {
     }
 
     @Override
-    protected void renderWidget(GuiGraphics gg, int mouseX, int mouseY, float partialTick) {
+    protected void renderWidget(GuiGraphicsExtractor gg, int mouseX, int mouseY, float partialTick) {
         boolean hovered = this.isMouseOver(mouseX, mouseY);
         long elapsed = System.currentTimeMillis() - rejectedAt;
         boolean rejected = elapsed < 400;

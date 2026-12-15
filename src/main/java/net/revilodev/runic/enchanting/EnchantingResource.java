@@ -2,7 +2,7 @@ package net.revilodev.runic.enchanting;
 
 import net.minecraft.core.Holder;
 import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -25,7 +25,7 @@ public final class EnchantingResource {
             Items.GOLD_INGOT,
             Items.ECHO_SHARD
     );
-    private static final List<ResourceLocation> EMPTY_SLOT_SPRITES = List.of(
+    private static final List<Identifier> EMPTY_SLOT_SPRITES = List.of(
             sprite("empty_slot_lapis_lazuli"),
             sprite("empty_slot_diamond"),
             sprite("empty_slot_amethyst_shard"),
@@ -44,7 +44,7 @@ public final class EnchantingResource {
         return RESOURCES.stream().map(ItemStack::new).toList();
     }
 
-    public static ResourceLocation emptySlotSprite(long tick) {
+    public static Identifier emptySlotSprite(long tick) {
         return EMPTY_SLOT_SPRITES.get((int) (tick / 20L % EMPTY_SLOT_SPRITES.size()));
     }
 
@@ -84,7 +84,7 @@ public final class EnchantingResource {
 
     // Allows enchanting books only through a config whitelist.
     public static boolean allowsBook(Holder<Enchantment> enchantment) {
-        ResourceLocation id = enchantment.unwrapKey().map(ResourceKey::location).orElse(null);
+        Identifier id = enchantment.unwrapKey().map(ResourceKey::identifier).orElse(null);
         return RunicConfig.isEnchantmentWhitelisted(id);
     }
 
@@ -104,8 +104,8 @@ public final class EnchantingResource {
         return stack.is(ModItems.BLANK_ETCHING.get());
     }
 
-    private static ResourceLocation sprite(String path) {
-        return ResourceLocation.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/enchanting_table/" + path + ".png");
+    private static Identifier sprite(String path) {
+        return Identifier.fromNamespaceAndPath(RunicMod.MOD_ID, "textures/gui/enchanting_table/" + path + ".png");
     }
 
     private static boolean hasRarity(Holder<Enchantment> enchantment, String... allowed) {

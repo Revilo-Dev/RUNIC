@@ -80,6 +80,12 @@
       }
     },
     {
+      "model": "runic:item/etching/effect/blocking",
+      "predicate": {
+        "runic:rune_model": 13.5
+      }
+    },
+    {
       "model": "runic:item/etching/stat/jump_height",
       "predicate": {
         "runic:rune_model": 14.0

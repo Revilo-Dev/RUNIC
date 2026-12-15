@@ -195,7 +195,7 @@ public final class ArtisansWorkbenchPreviewTooltip {
             }
         }
         if (delta.contains("mythic_rune_id", Tag.TAG_STRING)) {
-            net.minecraft.resources.ResourceLocation id = net.minecraft.resources.ResourceLocation.tryParse(delta.getString("mythic_rune_id"));
+            net.minecraft.resources.Identifier id = net.minecraft.resources.Identifier.tryParse(delta.getString("mythic_rune_id"));
             if (id != null) {
                 out.add(Component.literal("  Mythic Rune ")
                         .append(Component.translatable("tooltip.runic.mythic_name." + id.getPath().substring("mythic/".length())).withStyle(ChatFormatting.RED))

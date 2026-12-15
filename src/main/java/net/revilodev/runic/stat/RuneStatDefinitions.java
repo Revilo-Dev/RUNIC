@@ -2,7 +2,7 @@ package net.revilodev.runic.stat;
 
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.SimpleJsonResourceReloadListener;
 import net.minecraft.util.profiling.ProfilerFiller;
@@ -25,7 +25,7 @@ public final class RuneStatDefinitions extends SimpleJsonResourceReloadListener 
     }
 
     @Override
-    protected void apply(Map<ResourceLocation, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
+    protected void apply(Map<Identifier, JsonElement> objects, ResourceManager manager, ProfilerFiller profiler) {
         EnumMap<RuneStatType, RuneStatDefinition> next = new EnumMap<>(RuneStatType.class);
         objects.forEach((id, element) -> {
             if (!element.isJsonObject()) return;

@@ -1,6 +1,6 @@
 package net.revilodev.runic.runes;
 
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.resources.Identifier;
 import net.revilodev.runic.RunicConfig;
 import net.revilodev.runic.stat.RuneStatType;
 
@@ -18,7 +18,7 @@ public final class UniqueRuneSources {
             RuneStatType.WITHERING_CHANCE
     );
 
-    public static final Set<ResourceLocation> UNIQUE_ETCHING_EFFECTS = Set.of(
+    public static final Set<Identifier> UNIQUE_ETCHING_EFFECTS = Set.of(
             minecraft("binding_curse"),
             minecraft("breach"),
             minecraft("density"),
@@ -40,7 +40,7 @@ public final class UniqueRuneSources {
             RuneStatType.WITHERING_CHANCE
     );
 
-    public static final Set<ResourceLocation> SOURCE_LOCKED_RUNE_EFFECTS = Set.of(
+    public static final Set<Identifier> SOURCE_LOCKED_RUNE_EFFECTS = Set.of(
             minecraft("binding_curse"),
             minecraft("breach"),
             minecraft("density"),
@@ -55,7 +55,7 @@ public final class UniqueRuneSources {
         return !RunicConfig.allRunesHaveEtchings() && UNIQUE_ETCHING_STATS.contains(type);
     }
 
-    public static boolean isUniqueEtchingEffect(ResourceLocation id) {
+    public static boolean isUniqueEtchingEffect(Identifier id) {
         return !RunicConfig.allRunesHaveEtchings() && UNIQUE_ETCHING_EFFECTS.contains(id);
     }
 
@@ -63,11 +63,11 @@ public final class UniqueRuneSources {
         return SOURCE_LOCKED_RUNE_STATS.contains(type);
     }
 
-    public static boolean isSourceLockedRuneEffect(ResourceLocation id) {
+    public static boolean isSourceLockedRuneEffect(Identifier id) {
         return SOURCE_LOCKED_RUNE_EFFECTS.contains(id);
     }
 
-    public static ResourceLocation minecraft(String path) {
-        return ResourceLocation.withDefaultNamespace(path);
+    public static Identifier minecraft(String path) {
+        return Identifier.withDefaultNamespace(path);
     }
 }
